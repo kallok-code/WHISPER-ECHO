@@ -1,0 +1,5 @@
+# Garder les entrées et la sortie de la démo identiques avec Git sous Windows et Linux.
+/public/index.html text eol=lf
+/public/whisper.css text eol=lf
+/public/whisper.js text eol=lf
+/samples/whisper-design-sample.html text eol=lf
