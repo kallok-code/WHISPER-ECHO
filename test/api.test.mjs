@@ -1,5 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import pkg from '../package.json' with { type: 'json' }
+import { validateRegistry } from '../src/modules.mjs'
 import { startServer, request, createKey, ADMIN } from './helpers.mjs'
 
 test('API — santé, plans, OpenAPI, docs et en-têtes de sécurité', async t => {
@@ -9,7 +11,8 @@ test('API — santé, plans, OpenAPI, docs et en-têtes de sécurité', async t 
   const health = await request(s.base, '/health')
   assert.equal(health.status, 200)
   assert.equal(health.json.service, 'whisper-echo')
-  assert.equal(health.json.version, '1.1.2')
+  assert.equal(health.json.version, pkg.version)
+  assert.equal(health.headers.get('x-whisper-version'), pkg.version)
   assert.ok(health.headers.get('x-request-id'))
   assert.equal(health.headers.get('x-content-type-options'), 'nosniff')
   assert.equal(health.headers.get('x-frame-options'), 'DENY')
@@ -17,7 +20,9 @@ test('API — santé, plans, OpenAPI, docs et en-têtes de sécurité', async t 
   const ready = await request(s.base, '/ready')
   assert.equal(ready.status, 200)
   assert.equal(ready.json.status, 'ready')
-  assert.equal(ready.json.modules, 6)
+  const modules = validateRegistry()
+  assert.equal(ready.json.modules, modules.length)
+  assert.deepEqual(ready.json.module_names, modules.map(m => m.name))
 
   const plans = await request(s.base, '/v1/plans')
   assert.equal(plans.status, 200)
@@ -30,6 +35,9 @@ test('API — santé, plans, OpenAPI, docs et en-têtes de sécurité', async t 
   const spec = await request(s.base, '/openapi.json')
   assert.equal(spec.status, 200)
   assert.equal(spec.json.openapi, '3.1.0')
+  assert.equal(spec.json.info.version, pkg.version)
+  assert.deepEqual(spec.json.paths['/v1/ingest/{adapter}'].parameters[0].schema.enum,
+    modules.filter(m => m.kind === 'adapter').map(m => m.name))
   assert.ok(spec.json.paths['/v1/notifications'])
   assert.ok(spec.json.paths['/v1/stream'])
   assert.ok(spec.json.paths['/v1/admin/keys'])

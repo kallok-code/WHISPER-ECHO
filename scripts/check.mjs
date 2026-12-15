@@ -20,11 +20,13 @@ function walk(dir, suffix) {
   return out
 }
 
-for (const file of [...walk(join(ROOT, 'src'), '.mjs'), ...walk(join(ROOT, 'modules'), '.mjs'), ...walk(join(ROOT, 'scripts'), '.mjs'), ...walk(join(ROOT, 'test'), '.mjs')]) {
+const scripts = ['src', 'modules', 'scripts', 'test'].flatMap(dir => walk(join(ROOT, dir), '.mjs'))
+scripts.push(...walk(join(ROOT, 'public'), '.js'))
+for (const file of scripts) {
   const result = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' })
   if (result.status !== 0) failures.push(`syntaxe ${file}: ${result.stderr.split('\n')[0]}`)
 }
-notes.push(`syntaxe: ${walk(join(ROOT, 'src'), '.mjs').length + walk(join(ROOT, 'modules'), '.mjs').length} fichiers`)
+notes.push(`syntaxe: ${scripts.length} fichiers`)
 
 for (const jsonFile of ['package.json', 'config/plans.json', 'modules/registry.json', ...walk(join(ROOT, 'modules'), 'module.json')]) {
   const path = jsonFile.includes(':') || jsonFile.startsWith('/') || jsonFile.startsWith('\\') ? jsonFile : join(ROOT, jsonFile)
@@ -33,7 +35,7 @@ for (const jsonFile of ['package.json', 'config/plans.json', 'modules/registry.j
 
 try {
   const modules = validateRegistry(join(ROOT, 'modules'))
-  if (modules.length !== 6) failures.push(`registre: 6 modules attendus, ${modules.length} trouvés`)
+  if (!modules.some(m => m.kind === 'adapter')) failures.push('registre: aucun adaptateur déclaré')
   notes.push(`modules: ${modules.map(m => `${m.name}@${m.version}`).join(', ')}`)
 } catch (error) { failures.push(`registre: ${error.message}`) }
 

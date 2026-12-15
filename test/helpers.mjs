@@ -9,11 +9,14 @@ export async function startServer(options = {}) {
   const core = createCore({
     dbPath: ':memory:',
     plans,
+    webhookTargets: options.webhookTargets,
+    allowLoopbackForTests: options.allowLoopbackForTests,
     adminKey: options.adminKey ?? ADMIN,
     quiet: true
   })
   const app = createWhisperServer(core, {
     quiet: true,
+    telegramLimit: options.telegramLimit,
     telegramSecret: options.telegramSecret,
     telegramKey: options.telegramKey
   })

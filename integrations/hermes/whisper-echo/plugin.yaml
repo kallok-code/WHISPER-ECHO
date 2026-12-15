@@ -1,0 +1,7 @@
+name: whisper-echo
+version: 1.1.0
+description: "Signale les phases des tours Hermes à WHISPER. File SQLite locale facultative, sans texte de conversation."
+provides_tools: []
+provides_hooks:
+  - pre_llm_call
+  - on_session_end

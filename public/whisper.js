@@ -4,7 +4,14 @@ const $ = selector => document.querySelector(selector)
 const SAMPLE = window.__WHISPER_SAMPLE__ || null
 const params = new URLSearchParams(location.search)
 const FORCE_DEMO = Boolean(SAMPLE || params.has('demo'))
-const STORAGE_KEY = 'whisper-echo.key'
+const PILOT = !FORCE_DEMO && params.get('pilot') === '1' && location.hostname === '127.0.0.1'
+let pairing = false
+// Clé limitée à l'onglet. Jamais exportée dans window.__whisper ni relue du stockage.
+let credential = ''
+let profile = null
+let lifetime
+let currentStream
+const SESSION_NOTE = PILOT ? 'Code à usage unique de la fenêtre du pilote.' : 'Clé temporaire pour cet onglet seulement.'
 const LIVE_RGB = { info: '87, 215, 255', success: '109, 255, 214', warning: '255, 198, 107', critical: '255, 122, 138' }
 
 const els = {
@@ -19,13 +26,15 @@ const els = {
   detailLink: $('#detail-link'), detailRead: $('#detail-read'), detailDismiss: $('#detail-dismiss'),
   chatScroll: $('#chat-scroll'), chatForm: $('#chat-form'), chatInput: $('#chat-input'),
   connectBox: $('#connect-box'), apiKey: $('#api-key'), connectBtn: $('#connect-btn'),
-  footNote: $('#foot-note'), toast: $('#toast')
+  footNote: $('#foot-note'), toast: $('#toast'),
+  disconnectBtn: $('#disconnect-btn'), demoXp: $('#demo-xp')
 }
 
 const state = {
-  demo: false, key: '', me: null, notifications: [], known: new Set(),
-  panelOpen: false, tab: 'notifications', detailId: null, es: null, retryTimer: null,
-  sonarTimer: null, beaconTimer: null, chat: [], connected: false, toastTimer: null, demoSerial: 0
+  demo: false, stale: false, notifications: [], known: new Set(),
+  panelOpen: false, tab: 'notifications', detailId: null, retryTimer: null,
+  sonarTimer: null, beaconTimer: null, chat: [], connected: false, toastTimer: null,
+  demoSerial: 0, demoTimer: null, opener: null
 }
 
 if (params.get('overlay') === '1') document.body.classList.add('overlay')
@@ -49,20 +58,23 @@ function showToast(text, ms = 2600) {
   clearTimeout(state.toastTimer)
   state.toastTimer = setTimeout(() => {
     els.toast.classList.remove('is-visible')
-    setTimeout(() => { els.toast.hidden = true }, 260)
+    state.toastTimer = setTimeout(() => { els.toast.hidden = true }, 260)
   }, ms)
 }
 
 /* --------------------------------------------------------------- transport */
 async function api(path, opts = {}) {
   const headers = { accept: 'application/json' }
-  if (state.key) headers.authorization = `Bearer ${state.key}`
+  if (!credential || !lifetime || state.demo) throw new Error('Session fermée')
+  headers.authorization = `Bearer ${credential}`
   if (opts.body !== undefined) headers['content-type'] = 'application/json'
   Object.assign(headers, opts.headers || {})
   const response = await fetch(path, {
     method: opts.method || 'GET',
     headers,
     body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+    signal: AbortSignal.any([lifetime.signal, AbortSignal.timeout(15000)]),
+    redirect: 'error',
     cache: 'no-store'
   })
   let data = null
@@ -70,6 +82,7 @@ async function api(path, opts = {}) {
   if (!response.ok) {
     const error = new Error(data?.error?.message || `HTTP ${response.status}`)
     error.status = response.status
+    if (response.status === 429) error.retryAfter = Number(response.headers.get('retry-after')) * 1000
     error.code = data?.error?.code
     throw error
   }
@@ -78,6 +91,7 @@ async function api(path, opts = {}) {
 
 /* -------------------------------------------------------------- indicators */
 function triggerEcho(level = 'info') {
+  if (state.demo) releaseDemoFlash()
   els.sonar.dataset.level = level
   els.sonar.style.setProperty('--flash-rgb', LIVE_RGB[level] || LIVE_RGB.info)
   els.sonar.classList.remove('is-active')
@@ -90,6 +104,7 @@ function triggerEcho(level = 'info') {
 
 function syncIndicators() {
   const unread = unreadCount()
+  els.beacon.setAttribute('aria-label', `Afficher les notifications · ${unread} non ${unread === 1 ? 'lue' : 'lues'}`)
   // Un seul indicateur visible à la fois : le bouton néon discret quand le panneau est fermé,
   // la pastille du bouton flottant quand le panneau est ouvert.
   if (unread > 0 && state.panelOpen) {
@@ -119,6 +134,7 @@ function showBeaconAfterFlash() {
 
 /* --------------------------------------------------------------- rendering */
 function renderList() {
+  const focusedId = document.activeElement?.dataset?.id
   const items = state.notifications
     .filter(n => !n.dismissed_at)
     .slice()
@@ -156,11 +172,19 @@ function renderList() {
     button.addEventListener('click', () => openDetail(n.id))
     li.append(button)
     els.list.append(li)
+    if (focusedId === n.id && state.panelOpen && state.tab === 'notifications' && !state.detailId) {
+      button.focus({ preventScroll: true })
+    }
   }
   if (state.detailId) renderDetail()
 }
 
+function canWrite() {
+  return state.demo || (state.connected && Boolean(profile?.key?.scopes?.includes('notify:write')))
+}
+
 function renderDetail() {
+  if (!state.detailId) return
   const n = state.notifications.find(x => x.id === state.detailId)
   if (!n) { backToList(); return }
   els.detailSource.textContent = n.source
@@ -171,15 +195,17 @@ function renderDetail() {
   const data = n.data && typeof n.data === 'object' ? n.data : {}
   const hasData = Object.keys(data).length > 0
   els.detailData.hidden = !hasData
-  if (hasData) els.detailData.textContent = JSON.stringify(data, null, 2)
-  if (n.deep_link) {
+  els.detailData.textContent = hasData ? JSON.stringify(data, null, 2) : ''
+  if (n.deep_link && !state.stale) {
     els.detailLink.hidden = false
     els.detailLink.href = n.deep_link
   } else {
     els.detailLink.hidden = true
     els.detailLink.removeAttribute('href')
   }
-  els.detailRead.hidden = Boolean(n.read)
+  if (n.read && document.activeElement === els.detailRead) els.detailBack.focus()
+  els.detailRead.hidden = Boolean(n.read) || !canWrite()
+  els.detailDismiss.hidden = !canWrite()
 }
 
 function renderChat() {
@@ -194,12 +220,6 @@ function renderChat() {
 }
 
 /* ---------------------------------------------------------------- actions */
-function upsertNotification(n) {
-  const index = state.notifications.findIndex(x => x.id === n.id)
-  if (index >= 0) state.notifications[index] = n
-  else state.notifications.unshift(n)
-}
-
 function handleIncoming(n) {
   if (!n || !n.id || state.known.has(n.id)) return
   state.known.add(n.id)
@@ -207,49 +227,66 @@ function handleIncoming(n) {
   renderList()
   if (state.detailId) renderDetail()
   triggerEcho(n.level || 'info')
-  // Pendant le flash, aucun bouton n'apparaît : le beacon naît après l'écho (620 ms).
+  // L’indicateur attend 900 ms quand le panneau est fermé.
   if (state.panelOpen) syncIndicators()
   else showBeaconAfterFlash()
 }
 
+function markDemoRead(n) {
+  if (n.read) return
+  n.read = true
+  n.read_at = new Date().toISOString()
+  renderList()
+  syncIndicators()
+}
+
 async function markRead(id) {
+  if (!canWrite()) return
   const current = state.notifications.find(n => n.id === id)
   if (!current || current.read) return
-  const at = new Date().toISOString()
-  if (state.demo) {
-    current.read = true; current.read_at = at
-  } else {
-    try {
-      const updated = await api(`/v1/notifications/${encodeURIComponent(id)}`, { method: 'PATCH', body: { read: true } })
-      upsertNotification(updated)
-    } catch (error) { showToast(`Lecture non enregistrée : ${error.message}`); return }
-  }
-  renderList(); renderDetail(); syncIndicators()
+  if (state.demo) return markDemoRead(current)
+  const epoch = generation
+  try {
+    const updated = await api(`/v1/notifications/${encodeURIComponent(id)}`, { method: 'PATCH', body: { read: true } })
+    // L'identifiant peut avoir été rétabli entre-temps. Seule la même version est modifiable.
+    const index = state.notifications.indexOf(current)
+    if (epoch !== generation || index < 0) return
+    state.notifications[index] = updated
+  } catch (error) { actionError(error, epoch, 'Lecture non confirmée.'); return }
+  renderList(); syncIndicators()
 }
 
 async function markAllRead() {
-  if (unreadCount() === 0) { showToast('Tout est déjà lu.'); return }
-  if (state.demo) {
-    const at = new Date().toISOString()
-    for (const n of state.notifications) if (!n.read) { n.read = true; n.read_at = at }
-  } else {
+  if (!canWrite()) return
+  const pending = new Set(state.notifications.filter(n => !n.read && !n.dismissed_at))
+  if (!pending.size) { showToast('Tout est déjà lu.'); return }
+  if (!state.demo) {
+    const epoch = generation
     try { await api('/v1/notifications/read-all', { method: 'POST' }) }
-    catch (error) { showToast(`Impossible de tout marquer : ${error.message}`); return }
-    const at = new Date().toISOString()
-    for (const n of state.notifications) if (!n.read) { n.read = true; n.read_at = at }
+    catch (error) { actionError(error, epoch, 'Lecture globale non confirmée.'); return }
+    if (epoch !== generation) return
   }
-  renderList(); renderDetail(); syncIndicators()
+  // Écarter à la fois les arrivées et les objets remplacés par le flux pendant le POST.
+  const at = new Date().toISOString()
+  state.notifications = state.notifications.map(n =>
+    pending.has(n) && !n.read ? { ...n, read: true, read_at: at } : n)
+  renderList(); syncIndicators()
 }
 
 async function dismissNotification(id) {
-  if (state.demo) {
-    state.notifications = state.notifications.filter(n => n.id !== id)
-  } else {
+  if (!canWrite()) return
+  const current = state.notifications.find(n => n.id === id)
+  if (!current) return
+  if (!state.demo) {
+    const epoch = generation
     try { await api(`/v1/notifications/${encodeURIComponent(id)}`, { method: 'DELETE' }) }
-    catch (error) { showToast(`Rejet impossible : ${error.message}`); return }
-    state.notifications = state.notifications.filter(n => n.id !== id)
+    catch (error) { actionError(error, epoch, 'Rejet non confirmé.'); return }
+    if (epoch !== generation || !state.notifications.includes(current)) return
   }
-  backToList(); syncIndicators()
+  state.notifications = state.notifications.filter(n => n !== current)
+  if (state.detailId === id) backToList()
+  else renderList()
+  syncIndicators()
 }
 
 function openDetail(id, { mark = true } = {}) {
@@ -263,14 +300,32 @@ function openDetail(id, { mark = true } = {}) {
 }
 
 function backToList() {
+  const previous = state.detailId
   state.detailId = null
   els.detailView.hidden = true
   els.listView.hidden = false
   renderList()
+  if (previous && state.panelOpen && state.tab === 'notifications') focusNotification(previous)
 }
 
-function openPanel({ focus = true } = {}) {
+function focusNotification(id) {
+  const buttons = Array.from(els.list.children, li => li.children[0])
+  const target = buttons.find(button => button.dataset.id === id) || buttons[0] || els.tabNotifications
+  target.focus()
+}
+
+function openNotifications(opener) {
+  state.detailId = null
+  switchTab('notifications')
+  if (state.panelOpen) backToList()
+  else openPanel({ focus: false, opener })
+  const unread = state.notifications.find(n => !n.dismissed_at && !n.read)
+  focusNotification(unread?.id)
+}
+
+function openPanel({ focus = true, opener = els.tab } = {}) {
   if (state.panelOpen) { syncIndicators(); return }
+  state.opener = opener
   state.panelOpen = true
   els.panel.hidden = false
   els.tab.setAttribute('aria-expanded', 'true')
@@ -283,22 +338,46 @@ function openPanel({ focus = true } = {}) {
 function closePanel({ focusTab = false } = {}) {
   if (!state.panelOpen) return
   state.panelOpen = false
+  els.apiKey.value = ''
   els.panel.hidden = true
   els.tab.setAttribute('aria-expanded', 'false')
   syncIndicators()
-  if (focusTab) els.tab.focus({ preventScroll: true })
+  if (focusTab) {
+    const target = state.opener && !state.opener.hidden ? state.opener : els.tab
+    target.focus({ preventScroll: true })
+  }
+  state.opener = null
 }
 
-function switchTab(tab) {
+function switchTab(tab, { focusInput = true } = {}) {
   state.tab = tab
   const isNotif = tab === 'notifications'
   els.tabNotifications.classList.toggle('is-active', isNotif)
   els.tabChat.classList.toggle('is-active', !isNotif)
   els.tabNotifications.setAttribute('aria-selected', String(isNotif))
   els.tabChat.setAttribute('aria-selected', String(!isNotif))
+  els.tabNotifications.tabIndex = isNotif ? 0 : -1
+  els.tabChat.tabIndex = isNotif ? -1 : 0
+  els.markAll.hidden = !isNotif || !canWrite()
   els.viewNotifications.hidden = !isNotif
   els.viewChat.hidden = isNotif
-  if (!isNotif) { renderChat(); els.chatInput.focus({ preventScroll: true }) }
+  if (!isNotif) {
+    renderChat()
+    if (focusInput) els.chatInput.focus({ preventScroll: true })
+  }
+}
+
+function navigateTabs(event) {
+  if (event.altKey || event.ctrlKey || event.metaKey || els.tabChat.hidden) return
+  let next
+  if (event.key === 'Home') next = els.tabNotifications
+  else if (event.key === 'End') next = els.tabChat
+  else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+    next = event.currentTarget === els.tabNotifications ? els.tabChat : els.tabNotifications
+  } else return
+  event.preventDefault()
+  switchTab(next === els.tabNotifications ? 'notifications' : 'chat', { focusInput: false })
+  next.focus()
 }
 
 /* ------------------------------------------------------------------- chat */
@@ -309,19 +388,30 @@ function appendChat(role, text) {
 
 function demoChatReply(message) {
   const text = message.trim()
-  const [cmd, ...rest] = text.split(/\s+/)
+  const [command, ...rest] = text.split(/\s+/)
+  const cmd = command.toLowerCase()
   const arg = rest.join(' ')
   if (cmd === '/help' || cmd === '/start') {
-    return '/help — cette aide\n/status — plan, quota, non-lus\n/list — dernières notifications\n/read <id> — marquer lue\n/echo <texte> — créer un écho\n/stats — comptes'
+    return '/help — cette aide\n/status — mode et non-lus\n/list — dernières notifications\n/read <id> — marquer lue\n/echo <texte> — créer un écho\n/stats — comptes'
   }
   if (cmd === '/status') {
     const unread = unreadCount()
-    return `Plan : échantillon\nQuota : —\nNon-lus : ${unread} · total : ${state.notifications.length}\nVersion : 1.0.0`
+    return `Démonstration locale · données fictives\nNon-lus : ${unread} · total : ${state.notifications.length}`
   }
   if (cmd === '/list') {
     const items = state.notifications.slice(0, 5)
     if (!items.length) return 'Aucune notification.'
     return items.map((n, i) => `${i + 1}. ${n.read ? '○' : '●'} [${n.source}] ${n.title} — ${fmtTime(n.created_at)}\n   ${n.id}`).join('\n')
+  }
+  if (cmd === '/read') {
+    if (!arg) return 'Usage : /read <id>'
+    const matches = state.notifications.filter(n => !n.dismissed_at && n.id.startsWith(arg))
+    const exact = matches.find(n => n.id === arg)
+    if (!matches.length) return `Introuvable : ${arg}`
+    if (!exact && matches.length > 1) return 'Identifiant ambigu. Utilise l’identifiant complet de /list.'
+    const n = exact || matches[0]
+    markDemoRead(n)
+    return `Lu · ${n.id} — ${n.title}`
   }
   if (cmd === '/echo') {
     if (!arg) return 'Usage : /echo <texte>'
@@ -343,86 +433,257 @@ function demoChatReply(message) {
 
 async function sendChat(text) {
   const message = text.trim()
-  if (!message) return
+  if (!message || (!state.demo && (!state.connected || els.tabChat.hidden))) return
+  const epoch = generation
   appendChat('user', message)
   els.chatInput.value = ''
-  if (!state.demo && !state.connected) {
-    appendChat('bot', 'Connecte une clé API pour parler au bot.')
-    return
-  }
   try {
     let response
     if (state.demo) response = { reply: demoChatReply(message) }
     else response = await api('/v1/chat', { method: 'POST', body: { message } })
+    if (epoch !== generation) return
     appendChat('bot', response.reply || '…')
     if (response.data?.notification) {
       const n = response.data.notification
       if (!state.known.has(n.id)) { state.known.add(n.id); state.notifications.unshift(n); renderList(); syncIndicators() }
     }
   } catch (error) {
-    appendChat('bot', `Erreur : ${error.message}`)
+    actionError(error, epoch, 'Réponse non reçue. Vérifie le résultat avant de réessayer.')
   }
 }
 
 /* ---------------------------------------------------------------- live mode */
-async function refreshList({ initial = false } = {}) {
-  const data = await api('/v1/notifications?limit=50')
-  state.notifications = data.items || []
-  if (initial) state.known = new Set(state.notifications.map(n => n.id))
-  renderList(); syncIndicators()
+// Ouvrir le flux AVANT le premier GET. Les événements reçus pendant la
+// pagination sont rejoués en ordre sur la copie locale, puis validés d'un coup.
+let generation = 0
+let failures = 0
+let readyTimer
+
+function closeStream() {
+  clearTimeout(state.retryTimer)
+  clearTimeout(readyTimer)
+  const old = currentStream
+  currentStream = null
+  if (old) old.close()
+}
+
+// Couper le flux, invalider les réponses tardives et vider aussi les vues masquées.
+function disconnect({ focus = true } = {}) {
+  if (state.demo) return
+  generation++
+  credential = ''
+  lifetime?.abort()
+  lifetime = undefined
+  closeStream()
+  failures = 0
+  for (const id of [state.sonarTimer, state.beaconTimer, state.toastTimer]) clearTimeout(id)
+  state.connected = false
+  state.stale = false
+  profile = null
+  state.notifications = []
+  state.known.clear()
+  state.chat = []
+  state.detailId = null
+  els.apiKey.value = ''
+  els.chatInput.value = ''
+  els.tabChat.hidden = true
+  els.connectBox.hidden = false
+  els.disconnectBtn.hidden = true
+  els.liveDot.dataset.state = 'off'
+  els.planChip.textContent = 'hors ligne'
+  els.footNote.textContent = SESSION_NOTE
+  els.sonar.classList.remove('is-active')
+  els.toast.classList.remove('is-visible')
+  els.toast.hidden = true
+  for (const el of [els.toast, els.detailTitle, els.detailSource, els.detailTime, els.detailBody, els.detailData]) {
+    el.textContent = ''
+  }
+  delete els.detailSource.dataset.source
+  els.detailLink.removeAttribute('href')
+  els.detailLink.hidden = true
+  els.detailData.hidden = true
+  els.detailRead.hidden = true
+  els.detailDismiss.hidden = true
+  els.beaconCount.textContent = els.tabBadge.textContent = '0'
+  switchTab('notifications')
+  backToList()
+  renderChat()
+  syncIndicators()
+  if (focus && state.panelOpen) els.apiKey.focus()
+  else if (focus && document.activeElement === els.beacon) els.tab.focus()
+}
+
+function actionError(error, epoch, message) {
+  if (epoch !== generation) return
+  if (error?.status === 401) unavailable(error, epoch)
+  else showToast(message)
+}
+
+function unavailable(error, epoch) {
+  if (epoch !== generation) return
+  if ([400,401,403,404].includes(error?.status)) {
+    disconnect()
+    showToast('Connexion refusée. Vérifie la clé et ses droits de lecture et de flux.')
+    return
+  }
+  generation++
+  closeStream()
+  state.stale = state.stale || state.connected
+  state.connected = false
+  els.liveDot.dataset.state = 'connecting'
+  const wasChat = state.tab === 'chat'
+  els.tabChat.hidden = true
+  switchTab('notifications')
+  if (wasChat && state.panelOpen) els.tabNotifications.focus()
+  renderDetail()
+  const wait = Math.max(error?.retryAfter || 0, Math.min(30000, 3000 * 2 ** Math.min(failures++, 4)))
+  els.planChip.textContent = 'reconnexion…'
+  els.footNote.textContent = (state.stale ? 'Données anciennes. ' : 'Flux indisponible. ') +
+    'Nouvel essai dans ' + Math.ceil(wait / 1000) + ' s.'
+  const pending = generation
+  state.retryTimer = setTimeout(() => {
+    if (pending === generation && credential) connectStream()
+  }, wait)
+}
+
+function applyEvent(map, type, n) {
+  if (type === 'notifications.read_all') {
+    const at = new Date().toISOString()
+    for (const item of map.values()) if (!item.read) {
+      map.set(item.id, { ...item, read: true, read_at: at })
+    }
+  } else if (n?.id) {
+    if (n.dismissed_at) map.delete(n.id)
+    else map.set(n.id, n)
+  }
 }
 
 async function connectStream() {
-  if (state.demo || !state.key) return
-  if (state.es) { try { state.es.close() } catch { /* ignore */ } state.es = null }
+  if (state.demo || !credential) return
+  const epoch = ++generation
+  closeStream()
   els.liveDot.dataset.state = 'connecting'
-  const ticket = await api('/v1/stream/ticket', { method: 'POST' })
-  const source = new EventSource(`/v1/stream?ticket=${encodeURIComponent(ticket.ticket)}`)
-  state.es = source
-  source.addEventListener('ready', () => { els.liveDot.dataset.state = 'on' })
-  source.addEventListener('notification', event => {
-    try { handleIncoming(JSON.parse(event.data)) } catch { /* malformed */ }
-  })
-  source.addEventListener('notification.updated', event => {
-    try { upsertNotification(JSON.parse(event.data)); renderList(); renderDetail(); syncIndicators() } catch { /* ignore */ }
-  })
-  source.addEventListener('notifications.read_all', () => {
-    const at = new Date().toISOString()
-    for (const n of state.notifications) if (!n.read) { n.read = true; n.read_at = at }
-    renderList(); renderDetail(); syncIndicators()
-  })
-  source.onerror = () => {
-    els.liveDot.dataset.state = 'connecting'
-    try { source.close() } catch { /* ignore */ }
-    if (state.es === source) state.es = null
-    clearTimeout(state.retryTimer)
-    state.retryTimer = setTimeout(() => { if (state.key && state.connected) connectStream().catch(() => {}) }, 3000)
-  }
+  const buffered = []
+  let live = false
+  try {
+    if (!profile) {
+      const me = await api('/v1/me')
+      if (epoch !== generation) return
+      if (!me?.key || me.key.is_admin) throw Object.assign(new Error('Clé applicative requise'), { status: 403 })
+      profile = me
+    }
+    const ticket = await api('/v1/stream/ticket', { method: 'POST' })
+    if (epoch !== generation) return
+    const source = new EventSource('/v1/stream?ticket=' + encodeURIComponent(ticket.ticket))
+    currentStream = source
+    readyTimer = setTimeout(() => unavailable(null, epoch), 15000)
+    source.onerror = () => unavailable(null, epoch)
+    for (const type of ['notification','notification.updated','notifications.read_all']) {
+      source.addEventListener(type, event => {
+        if (epoch !== generation) return
+        try {
+          const n = JSON.parse(event.data)
+          if (!live) { buffered.push([type,n]); return }
+          if (type === 'notification') { handleIncoming(n); return }
+          const mapped = new Map(state.notifications.map(item => [item.id,item]))
+          applyEvent(mapped,type,n)
+          state.notifications = [...mapped.values()]
+          renderList(); syncIndicators()
+        } catch (err) { unavailable(err,epoch) }
+      })
+    }
+    source.addEventListener('ready', async () => {
+      if (epoch !== generation || live) return
+      clearTimeout(readyTimer)
+      try {
+        const fresh = new Map()
+        const cursors = new Set()
+        let cursor = null
+        do {
+          const url = '/v1/notifications?limit=100' + (cursor ? '&cursor=' + encodeURIComponent(cursor) : '')
+          const data = await api(url)
+          if (epoch !== generation) return
+          if (!Array.isArray(data.items)) throw new Error('Liste indisponible')
+          for (const n of data.items) fresh.set(n.id,n)
+          cursor = data.next_cursor
+          if (cursor && cursors.has(cursor)) throw new Error('Curseur répété')
+          if (cursor) cursors.add(cursor)
+        } while (cursor)
+        for (const [type,n] of buffered) applyEvent(fresh,type,n)
+        const arrived = new Set(buffered.filter(([kind]) => kind === 'notification').map(([,n]) => n.id))
+        buffered.length = 0
+        const sorted = [...fresh.values()].sort((a,b) => String(b.created_at).localeCompare(String(a.created_at)))
+        const unseen = sorted.find(n => !n.read && !state.known.has(n.id) && (state.stale || arrived.has(n.id)))
+        state.notifications = sorted
+        state.known = new Set(fresh.keys())
+        state.connected = true
+        state.stale = false
+        live = true
+        failures = 0
+        els.liveDot.dataset.state = 'on'
+        els.planChip.textContent = profile.plan?.label || profile.key?.plan || 'en ligne'
+        els.connectBox.hidden = true
+        els.apiKey.value = ''
+        els.tabChat.hidden = !profile.key?.scopes?.includes('chat')
+        if (els.tabChat.hidden && state.tab === 'chat') switchTab('notifications')
+        els.markAll.hidden = state.tab !== 'notifications' || !canWrite()
+        els.footNote.textContent = (canWrite() ? 'Écho flash · ' : 'Lecture seule · ') + (profile.key?.name || 'clé applicative')
+        renderList()
+        if (unseen && !state.panelOpen) {
+          triggerEcho(unseen.level || 'info')
+          showBeaconAfterFlash()
+        } else syncIndicators()
+      } catch (error) { unavailable(error,epoch) }
+    })
+  } catch (error) { unavailable(error,epoch) }
 }
 
 async function connectWithKey(key) {
-  const cleaned = String(key || '').trim()
-  if (!cleaned) { showToast('Entre une clé API.'); return }
-  state.key = cleaned
-  try { localStorage.setItem(STORAGE_KEY, cleaned) } catch { /* private mode */ }
-  els.liveDot.dataset.state = 'connecting'
-  els.planChip.textContent = 'connexion…'
-  try {
-    const me = await api('/v1/me')
-    state.me = me
-    state.connected = true
-    els.planChip.textContent = me.plan?.label || me.key?.plan || 'plan'
-    els.connectBox.hidden = true
-    els.footNote.textContent = `Écho flash + brouillard discret · ${me.key?.name || 'clé'}`
-    await refreshList({ initial: true })
-    await connectStream()
-  } catch (error) {
-    state.connected = false
-    els.liveDot.dataset.state = 'off'
-    els.planChip.textContent = 'hors ligne'
-    els.connectBox.hidden = false
-    showToast(error.status === 401 ? 'Clé refusée — vérifie la clé API.' : `Connexion impossible : ${error.message}`)
+  els.apiKey.value = ''
+  if (state.demo || credential) return
+  let cleaned = String(key || '').trim()
+  if (PILOT) {
+    if (pairing) return
+    if (!/^\d{8}$/.test(cleaned)) {
+      showToast('Entre les 8 chiffres affichés par le pilote.')
+      els.apiKey.focus()
+      return
+    }
+    const epoch = generation
+    pairing = true
+    els.connectBtn.disabled = true
+    try {
+      const result = await fetch('/v1/pilot/pair', {
+        method:'POST', headers:{'content-type':'application/json'},
+        body: JSON.stringify({code:cleaned}), redirect:'error', cache:'no-store',
+        credentials:'omit', signal:AbortSignal.timeout(5000)
+      })
+      if (epoch !== generation) return
+      if (!result.ok) {
+        showToast(result.status === 401 ? 'Code incorrect.' : 'Tape N dans la fenêtre du pilote pour un nouveau code.')
+        els.apiKey.focus()
+        return
+      }
+      cleaned = (await result.json()).token
+      if (epoch !== generation) return
+    } catch {
+      showToast('Pilote indisponible. Vérifie sa fenêtre.')
+      return
+    } finally { pairing = false; els.connectBtn.disabled = false }
   }
+  if (!/^wsk_[0-9a-f]{10}\.[A-Za-z0-9_-]{24,}$/.test(cleaned)) {
+    showToast('Entre une clé applicative valide.')
+    els.apiKey.focus()
+    return
+  }
+  credential = cleaned
+  lifetime = new AbortController()
+  els.connectBox.hidden = true
+  els.disconnectBtn.hidden = false
+  els.planChip.textContent = 'connexion…'
+  els.footNote.textContent = 'Ouverture du flux…'
+  if (state.panelOpen) els.disconnectBtn.focus()
+  await connectStream()
 }
 
 /* --------------------------------------------------------------- demo mode */
@@ -430,28 +691,27 @@ function demoSeed() {
   const now = Date.now()
   return [
     {
-      id: 'ntf_demo_hermes', source: 'hermes', title: 'Audit des crons terminé',
-      body: 'Les vérifications sont passées : 45 règles intactes, 4 routines corrigées. Rapport prêt dans AUDIT_CRONS_20261214.',
-      level: 'success', priority: 6, tags: ['hermes', 'rapport'], data: { session: 'default', chantier: 'crons' },
+      id: 'ntf_demo_hermes', source: 'hermes', title: 'Rapport de démonstration prêt',
+      body: 'Le résumé des tâches de l’atelier est disponible pour révision.',
+      level: 'success', priority: 6, tags: ['hermes', 'rapport'], data: { projet: 'atelier-démo' },
       created_at: new Date(now - 140000).toISOString(), read: true, read_at: new Date(now - 120000).toISOString(), deep_link: null
     },
     {
       id: 'ntf_demo_cline', source: 'cline', title: 'Approbation requise',
-      body: 'Cline demande l’autorisation d’écrire 3 fichiers dans le dépôt FRONTEND-DESIGN_Awen.',
-      level: 'warning', priority: 7, tags: ['cline', 'approbation'], data: { repo: 'FRONTEND-DESIGN_Awen', branche: 'dev/echo-r28' },
-      created_at: new Date(now - 420000).toISOString(), read: true, read_at: null,
-      deep_link: 'https://github.com/kallok-code/WHISPER-ECHO'
+      body: 'Cline attend ton accord pour modifier la maquette de démonstration. La décision se prend dans Cline.',
+      level: 'warning', priority: 7, tags: ['cline', 'approbation'], data: { projet: 'atelier-démo', fichiers: 3 },
+      created_at: new Date(now - 420000).toISOString(), read: true, read_at: null, deep_link: null
     },
     {
-      id: 'ntf_demo_gps', source: 'gps', title: 'GPS · Arrivée au bureau',
-      body: '46.90630, -70.90600 · ±12 m',
-      level: 'info', priority: 5, tags: ['gps', 'arrival'], data: { lat: 46.9063, lon: -70.906, accuracy_m: 12, event: 'arrival' },
+      id: 'ntf_demo_gps', source: 'gps', title: 'GPS · Arrivée simulée',
+      body: 'Le véhicule de démonstration entre dans la zone A.',
+      level: 'info', priority: 5, tags: ['gps', 'arrival'], data: { zone: 'A', event: 'arrival' },
       created_at: new Date(now - 780000).toISOString(), read: true, read_at: null, deep_link: null
     },
     {
-      id: 'ntf_demo_telegram', source: 'telegram', title: 'Telegram · Kevin',
-      body: 'Rappel : valider le design du sonar ce soir.',
-      level: 'info', priority: 5, tags: ['telegram', 'message'], data: { chat_id: 42, kind: 'message' },
+      id: 'ntf_demo_telegram', source: 'telegram', title: 'Telegram · Rappel de l’équipe',
+      body: 'Pense à vérifier la maquette avant la présentation.',
+      level: 'info', priority: 5, tags: ['telegram', 'message'], data: { kind: 'message' },
       created_at: new Date(now - 1200000).toISOString(), read: true, read_at: null, deep_link: null
     }
   ]
@@ -459,9 +719,9 @@ function demoSeed() {
 
 function sampleIncoming() {
   const templates = [
-    { source: 'hermes', title: 'Réponse prête', body: 'Le plan complet est disponible dans la console — 3 décisions t’attendent.', level: 'info', data: { session: 'default' } },
-    { source: 'cline', title: 'Commit poussé sur main', body: '8 tests verts, 0 avertissement. Le filtre de notification est actif.', level: 'success', data: { branche: 'main', fichiers: 14 } },
-    { source: 'gps', title: 'GPS · Départ détecté', body: '46.90630, -70.90600 · ±8 m', level: 'info', data: { lat: 46.9063, lon: -70.906, accuracy_m: 8, event: 'departure' } }
+    { source: 'hermes', title: 'Réponse prête', body: 'Le plan de l’atelier de démonstration attend ta relecture.', level: 'info', data: { projet: 'atelier-démo' } },
+    { source: 'cline', title: 'Maquette prête', body: 'La version de démonstration est prête à comparer.', level: 'success', data: { projet: 'atelier-démo' } },
+    { source: 'gps', title: 'GPS · Départ simulé', body: 'Le véhicule de démonstration quitte la zone A.', level: 'info', data: { zone: 'A', event: 'departure' } }
   ]
   const t = templates[state.demoSerial % templates.length]
   const n = {
@@ -487,47 +747,101 @@ function freezeEcho() {
   els.beacon.hidden = true
 }
 
+function releaseDemoFlash() {
+  for (const part of els.sonar.querySelectorAll('.ring, .screen-wash')) {
+    part.style.animationDelay = ''
+    part.style.animationPlayState = ''
+  }
+}
+
 function buildSampleBar() {
   const bar = document.createElement('div')
   bar.className = 'sample-bar'
   const label = document.createElement('strong')
-  label.textContent = 'Échantillon design'
+  label.textContent = 'Démo locale'
   bar.append(label)
   const actions = [
     ['Écho flash', () => sampleIncoming()],
-    ['Ouvrir', () => { openPanel(); switchTab('notifications') }],
-    ['Chat', () => { openPanel(); switchTab('chat') }],
-    ['Réinitialiser', () => location.reload()]
+    ['Ouvrir', event => openNotifications(event.currentTarget)],
+    ['Chat', event => { openPanel({ opener: event.currentTarget }); switchTab('chat') }],
+    ['Réinitialiser', resetDemo]
   ]
   for (const [text, handler] of actions) {
     const b = document.createElement('button')
     b.type = 'button'; b.textContent = text; b.addEventListener('click', handler)
     bar.append(b)
   }
+  const preview = document.createElement('button')
+  preview.type = 'button'
+  preview.className = 'preview-material'
+  preview.textContent = 'Aperçu verre'
+  preview.setAttribute('aria-pressed', 'false')
+  preview.addEventListener('click', event => {
+    const show = document.body.dataset.glassPreview !== 'on'
+    if (show) document.body.dataset.glassPreview = 'on'
+    else delete document.body.dataset.glassPreview
+    preview.textContent = show ? 'Style système' : 'Aperçu verre'
+    preview.setAttribute('aria-pressed', String(show))
+    if (show) openNotifications(event.currentTarget)
+  })
+  bar.append(preview)
   document.body.append(bar)
   const hint = document.createElement('p')
   hint.className = 'sample-hint'
   const lead = document.createElement('b')
-  lead.textContent = 'Échantillon design WHISPER-ECHO.'
+  lead.textContent = 'Données fictives.'
   hint.append(lead, document.createTextNode(
-    ' « Écho flash » joue le sonar bleu néon, puis le bouton néon discret apparaît en bas à droite. Rien ne s’ouvre avant ton clic.'
+    ' Clique sur « Écho flash », puis sur le bouton lumineux pour lire l’alerte.'
   ))
   document.body.append(hint)
 }
 
-function setupDemo() {
-  state.demo = true
+function resetDemo() {
+  delete document.body.dataset.glassPreview
+  const preview = document.querySelector('.preview-material')
+  if (preview) {
+    preview.textContent = 'Aperçu verre'
+    preview.setAttribute('aria-pressed', 'false')
+  }
+  for (const timer of [state.demoTimer, state.sonarTimer, state.beaconTimer, state.toastTimer]) clearTimeout(timer)
+  closePanel()
+  els.sonar.classList.remove('is-active')
+  releaseDemoFlash()
+  els.toast.classList.remove('is-visible')
+  els.toast.hidden = true
+  for (const part of [els.toast, els.detailTitle, els.detailSource, els.detailTime, els.detailBody, els.detailData]) {
+    part.textContent = ''
+  }
+  els.detailLink.removeAttribute('href')
+  state.demoSerial = 0
   state.notifications = demoSeed()
   state.known = new Set(state.notifications.map(n => n.id))
   state.chat = [
     { role: 'bot', text: 'WHISPER-ECHO · bot\nÉcris /help pour les commandes.' }
   ]
+  els.chatInput.value = ''
+  switchTab('notifications')
+  backToList()
+  renderChat()
+  syncIndicators()
+}
+
+function setupDemo() {
+  state.demo = true
   els.connectBox.hidden = true
+  els.disconnectBtn.hidden = true
+  els.tabChat.hidden = false
+  // Exemple fixe de la documentation JOYAUX. Aucune mesure de tâche ni lecture réseau.
+  els.demoXp.textContent = 'Exemple fictif · Cristal · 350 XP · 50 % du palier'
+  els.demoXp.hidden = false
+  els.tab.dataset.example = 'joyaux'
+  els.tab.style.setProperty('--xp', '50')
+  els.tab.title = els.demoXp.textContent
   els.planChip.textContent = 'démo'
-  els.liveDot.dataset.state = 'on'
-  els.footNote.textContent = 'Le panneau s’ouvre uniquement au clic'
+  els.liveDot.dataset.state = 'off'
+  els.footNote.textContent = 'Démo locale · alertes fictives'
   buildSampleBar()
-  renderList(); renderChat(); syncIndicators()
+  resetDemo()
 
   const sampleState = (SAMPLE && SAMPLE.state) || params.get('state') || 'idle'
   if (sampleState === 'open') {
@@ -537,15 +851,15 @@ function setupDemo() {
     renderList()
     if (cline) openDetail(cline.id, { mark: false })
   } else if (sampleState === 'flash') {
-    setTimeout(() => {
-      state.notifications.slice(0, 1).forEach(n => { state.known.delete(n.id) })
+    state.demoTimer = setTimeout(() => {
       sampleIncoming()
       freezeEcho()
     }, 60)
   } else if (sampleState === 'beacon') {
-    setTimeout(() => {
+    state.demoTimer = setTimeout(() => {
       sampleIncoming()
-      setTimeout(() => { clearTimeout(state.beaconTimer); syncIndicators() }, 80)
+      clearTimeout(state.beaconTimer)
+      state.beaconTimer = setTimeout(syncIndicators, 80)
     }, 60)
   } else if (sampleState === 'chat') {
     openPanel({ focus: false })
@@ -560,10 +874,12 @@ els.tab.addEventListener('click', () => {
   if (state.panelOpen) closePanel({ focusTab: true })
   else openPanel()
 })
-els.beacon.addEventListener('click', event => { event.stopPropagation(); openPanel() })
+els.beacon.addEventListener('click', event => { event.stopPropagation(); openNotifications(els.beacon) })
 els.close.addEventListener('click', () => closePanel({ focusTab: true }))
 els.tabNotifications.addEventListener('click', () => switchTab('notifications'))
-els.tabChat.addEventListener('click', () => switchTab('chat'))
+els.tabChat.addEventListener('click', () => switchTab('chat', { focusInput: false }))
+els.tabChat.addEventListener('keydown', navigateTabs)
+els.tabNotifications.addEventListener('keydown', navigateTabs)
 els.markAll.addEventListener('click', markAllRead)
 els.detailBack.addEventListener('click', backToList)
 els.detailRead.addEventListener('click', () => { if (state.detailId) markRead(state.detailId) })
@@ -576,6 +892,7 @@ els.chatForm.addEventListener('submit', event => {
   sendChat(text)
 })
 
+els.disconnectBtn.addEventListener('click', () => disconnect())
 els.connectBtn.addEventListener('click', () => connectWithKey(els.apiKey.value))
 els.apiKey.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); connectWithKey(els.apiKey.value) } })
 
@@ -594,25 +911,30 @@ document.addEventListener('pointerdown', event => {
 if (FORCE_DEMO) {
   setupDemo()
 } else {
-  try { state.key = localStorage.getItem(STORAGE_KEY) || '' } catch { state.key = '' }
-  els.connectBox.hidden = Boolean(state.key)
-  if (state.key) connectWithKey(state.key)
-  else { els.liveDot.dataset.state = 'off'; els.planChip.textContent = 'hors ligne' }
+  // Écarter l’ancienne clé sans la lire. Aucun stockage nécessaire pour cette version.
+  try { localStorage.removeItem('whisper-echo.key') } catch { /* stockage bloqué */ }
+  els.apiKey.value = ''
+  els.connectBox.hidden = false
+  els.disconnectBtn.hidden = true
+  els.markAll.hidden = true
+  els.tabChat.hidden = true
+  els.demoXp.hidden = true
+  els.liveDot.dataset.state = 'off'
+  els.planChip.textContent = 'hors ligne'
+  if (PILOT) {
+    els.apiKey.placeholder = 'Code à 8 chiffres'
+    els.apiKey.setAttribute('aria-label','Code du pilote à 8 chiffres')
+    els.apiKey.inputMode = 'numeric'
+    els.apiKey.maxLength = 8
+    els.footNote.textContent = SESSION_NOTE
+    els.planChip.textContent = 'Pilote local'
+    openPanel()
+    els.apiKey.focus()
+  }
+  window.addEventListener('pagehide', () => disconnect({ focus: false }))
 }
 
-async function chargerXp() {
-  try {
-    const r = await fetch('/xp.json', { cache: 'no-store' })
-    if (!r.ok) return
-    const xp = await r.json()
-    const pct = Math.max(0, Math.min(100, Number(xp.pct) || 0))
-    els.tab.style.setProperty('--xp', String(pct))
-    if (xp.xp_texte) els.tab.title = `${xp.xp_texte} — ${pct} %`
-  } catch { /* échantillon autonome / hors ligne : silencieux */ }
-}
-chargerXp()
-
-window.__whisper = {
+window.__whisper = state.demo ? {
   state, handleIncoming, triggerEcho, openPanel, closePanel, switchTab, openDetail,
   sampleIncoming, freezeEcho, syncIndicators, renderList
-}
+} : { state }

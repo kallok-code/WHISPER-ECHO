@@ -129,7 +129,7 @@ export function validateWebhookCreate(input) {
       const parsed = new URL(input.url)
       const local = ['127.0.0.1', 'localhost', '::1'].includes(parsed.hostname)
       if (!(parsed.protocol === 'https:' || (parsed.protocol === 'http:' && local))) {
-        push(errors, 'url', 'https requis (http accepté uniquement sur localhost)')
+        push(errors, 'url', 'destination HTTPS autorisée requise')
       }
       if (parsed.username || parsed.password) push(errors, 'url', 'identifiants interdits dans l’URL')
       url = parsed.toString()

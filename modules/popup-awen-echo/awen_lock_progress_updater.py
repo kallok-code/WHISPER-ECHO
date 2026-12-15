@@ -1,91 +1,83 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""AWEN ECHO — alimente les 2 popups de progression (session LOCK + session vivante).
-
-Lit state.db (lecture seule) toutes les 6 s et écrit :
-  LOCK_PROGRESS.json          -> session LOCK (local-24f19acf…) si non final
-  LOCK_PROGRESS_SESSION1.json -> session locale la PLUS RÉCENTE (suit la session vivante)
-
-15/12/2026 : S1 était figée sur local-f1787395 (terminée 00:11) → le popup restait à 95 %
-sur une session morte. Le popup SESSION1 suit maintenant la session locale la plus récente.
+"""Suivi historique facultatif des seules sessions expressément désignées.
+AWEN_LOCK_ID désigne LOCK_PROGRESS.json et AWEN_SESSION_ID la seconde fenêtre.
+AWEN_SESSION_TITLE=1 autorise l’affichage du titre. Aucune progression déduite.
 """
 from __future__ import annotations
 
+from contextlib import closing
+from datetime import datetime
 import json
 import os
+from pathlib import Path
 import sqlite3
+import tempfile
 import time
-from datetime import datetime
 
-DB = r"C:\Users\inves\AppData\Local\hermes\state.db"
-DIR = r"C:\Users\inves\Documents\LIBELLULE_AUDITS\TWIN_FLOW_AWEN_20261214"
-S2 = "local-24f19acf7f68aea29098f0fc7260ac3cc6c13f15fdae315cfc99b6f6b22ce391"
+DB = os.environ.get("AWEN_HERMES_DB")
+DIR = Path(os.environ.get("AWEN_POPUP_DIR", os.getcwd()))
+S2 = os.environ.get("AWEN_LOCK_ID", "").strip()
+S1 = os.environ.get("AWEN_SESSION_ID", "").strip()
+TITRE = os.environ.get("AWEN_SESSION_TITLE") == "1"
 
 
 def lire(sid):
-    try:
-        con = sqlite3.connect(f"file:{DB}?mode=ro", uri=True, timeout=5)
-        cur = con.cursor()
-        cur.execute("SELECT message_count,last_activity_at,title FROM sessions WHERE id=?", (sid,))
-        r = cur.fetchone()
-        con.close()
-        return r
-    except Exception:
-        return None
+    if not sid or sid not in (S1, S2):
+        raise ValueError("Session non désignée")
+    uri = Path(DB).resolve(strict=True).as_uri() + "?mode=ro"
+    query = ("SELECT message_count,last_activity_at,title FROM sessions WHERE id=?" if TITRE else
+             "SELECT message_count,last_activity_at,NULL FROM sessions WHERE id=?")
+    with closing(sqlite3.connect(uri, uri=True, timeout=5)) as con:
+        return con.execute(query, (sid,)).fetchone()
 
 
-def lire_la_plus_recente(exclure=None):
-    """Session locale la plus récemment active (celle qui vit à l'écran)."""
-    try:
-        con = sqlite3.connect(f"file:{DB}?mode=ro", uri=True, timeout=5)
-        cur = con.cursor()
-        cur.execute("SELECT message_count,last_activity_at,title FROM sessions "
-                    "WHERE source='local' AND id != ? ORDER BY last_activity_at DESC LIMIT 1",
-                    (exclure or "",))
-        r = cur.fetchone()
-        con.close()
-        return r
-    except Exception:
-        return None
-
-
-def etat(msgs, last, titre, base, nom):
-    actif = (time.time() - (last or 0)) < 240
-    pct = min(95.0, base + max(0, msgs) * 1.1)
-    etape = (titre or nom)[:34].upper()
-    if actif:
-        emoji = "🔥"
-        msg = f"{msgs} msgs · en cours · {datetime.fromtimestamp(last).strftime('%H:%M')}"
-    else:
-        emoji = "⏸"
-        msg = f"{msgs} msgs · dernière activité {datetime.fromtimestamp(last).strftime('%H:%M') if last else '—'}"
+def etat(msgs, last, titre, nom):
+    actif = last is not None and 0 <= time.time() - last < 240
+    heure = datetime.fromtimestamp(last).strftime("%H:%M") if last else "—"
     return {
-        "etape": etape, "pct": round(pct, 0), "emoji": emoji,
-        "etapes_faites": min(8, int(pct // 12)),
-        "etapes_total": 9, "message": msg,
+        "etape": (titre or nom)[:34].upper(), "pct": None, "emoji": "🔥" if actif else "⏸",
+        "message": f"{msgs} msgs · en cours · {heure}" if actif else f"{msgs} msgs · dernière activité {heure}",
         "maj": datetime.now().strftime("%Y-%m-%dT%H:%M"),
     }
 
 
+def publier(path, data):
+    # Écriture atomique dans le dossier choisi, même pendant une lecture du popup.
+    tmp = tempfile.NamedTemporaryFile(dir=path.parent, suffix=".tmp", delete=False)
+    try:
+        with tmp:
+            tmp.write(json.dumps(data, ensure_ascii=False).encode("utf-8"))
+        os.replace(tmp.name, path)
+    finally:
+        Path(tmp.name).unlink(missing_ok=True)
+
+
+def actualiser():
+    if not (S1 or S2):
+        raise SystemExit("Définir AWEN_LOCK_ID ou AWEN_SESSION_ID.")
+    if not DB or not os.path.isfile(DB):
+        raise SystemExit("AWEN_HERMES_DB doit désigner une base locale autorisée.")
+    for sid, fichier, nom in [(S2, "LOCK_PROGRESS.json", "LOCK"), (S1, "LOCK_PROGRESS_SESSION1.json", "SESSION")]:
+        if not sid:
+            continue
+        path = DIR / fichier
+        try:
+            if path.is_symlink():
+                continue
+            if nom == "LOCK" and path.exists() and json.loads(path.read_text(encoding="utf-8")).get("final"):
+                continue
+            row = lire(sid)
+            if row:
+                publier(path, etat(*row, nom))
+        except (OSError, sqlite3.Error, ValueError, TypeError, OverflowError, AttributeError):
+            # Une erreur de lecture ne déclenche jamais la sélection d’une autre session.
+            continue
+
+
 def boucle():
     while True:
-        try:
-            r2 = lire(S2)
-            p2 = os.path.join(DIR, "LOCK_PROGRESS.json")
-            final = False
-            try:
-                final = bool(json.load(open(p2, encoding="utf-8")).get("final"))
-            except Exception:
-                final = False
-            if r2 and not final:
-                d = etat(r2[0], r2[1], r2[2], 8, "LOCK")
-                json.dump(d, open(p2, "w", encoding="utf-8"), ensure_ascii=False)
-            r1 = lire_la_plus_recente(exclure=S2)
-            if r1:
-                d = etat(r1[0], r1[1], r1[2], 8, "SESSION")
-                json.dump(d, open(os.path.join(DIR, "LOCK_PROGRESS_SESSION1.json"), "w", encoding="utf-8"), ensure_ascii=False)
-        except Exception:
-            pass
+        actualiser()
         time.sleep(6)
 
 

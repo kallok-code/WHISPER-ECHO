@@ -2,7 +2,7 @@
 <html lang="fr-CA">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="theme-color" content="#050b12">
   <meta name="description" content="WHISPER-ECHO — écho flash sonar et brouillard discret. Notifications Hermes, Cline, GPS et plus.">
   <title>WHISPER-ECHO — écho discret</title>
@@ -25,14 +25,14 @@
     <span class="ring ring-3"></span>
   </div>
 
-  <header class="brand" aria-hidden="true">
-    <span class="brand-mark"></span>
+  <header class="brand">
+    <span class="brand-mark" aria-hidden="true"></span>
     <span class="brand-name">WHISPER<span class="brand-sep">·</span>ECHO</span>
     <span class="brand-sub">écho discret</span>
   </header>
 
   <button id="echo-beacon" class="echo-beacon" type="button" hidden
-          aria-label="Nouvelle notification — ouvrir les détails">
+          aria-haspopup="dialog" aria-controls="whisper-panel" aria-label="Afficher les notifications">
     <span class="beacon-core" aria-hidden="true"></span>
     <span class="beacon-count" id="beacon-count">1</span>
   </button>
@@ -57,44 +57,51 @@
       <div class="panel-id">
         <span class="live-dot" id="live-dot" data-state="off" aria-hidden="true"></span>
         <h1 id="panel-title">WHISPER<span class="brand-sep">·</span>ECHO</h1>
-        <span class="plan-chip" id="plan-chip">hors ligne</span>
+        <span class="plan-chip" id="plan-chip" role="status" aria-atomic="true">hors ligne</span>
       </div>
       <button id="panel-close" class="icon-btn" type="button" aria-label="Fermer le panneau">
-        <svg viewBox="0 0 20 20" width="12" height="12" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
       </button>
     </header>
 
-    <nav class="panel-tabs" role="tablist" aria-label="Sections WHISPER-ECHO">
-      <button class="tab is-active" id="tab-notifications" role="tab" aria-selected="true"
-              aria-controls="view-notifications" type="button">Notifications</button>
-      <button class="tab" id="tab-chat" role="tab" aria-selected="false"
-              aria-controls="view-chat" type="button">Chat</button>
-      <span class="tab-spacer"></span>
-      <button id="mark-all" class="link-btn" type="button">Tout lu</button>
-    </nav>
+    <div class="panel-tabs">
+      <nav role="tablist" aria-label="Sections WHISPER-ECHO">
+        <button class="tab is-active" id="tab-notifications" role="tab" aria-selected="true"
+                aria-controls="view-notifications" type="button">Notifications</button>
+        <button class="tab" id="tab-chat" role="tab" tabindex="-1" aria-selected="false" hidden
+                aria-controls="view-chat" type="button">Chat</button>
+      </nav>
+      <button id="mark-all" class="link-btn" type="button" hidden aria-label="Tout lu – marquer toutes les notifications comme lues">
+        <svg viewBox="0 0 18 16" width="17" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m1 8 4 4 7-8M8 11l1 1 8-9"/></svg>
+        Tout lu
+      </button>
+    </div>
 
     <div id="view-notifications" class="view" role="tabpanel" aria-labelledby="tab-notifications">
       <div id="list-view" class="list-view">
-        <ul id="notif-list" class="notif-list" aria-live="polite"></ul>
+        <ul id="notif-list" class="notif-list" aria-label="Notifications reçues" aria-live="polite"></ul>
         <div id="empty-state" class="empty-state">
           <div class="empty-orb" aria-hidden="true">
             <span></span><span></span><span></span>
           </div>
           <p class="empty-title">Aucun écho pour le moment.</p>
-          <p class="muted">Une source écrit, le sonar répond.<br>Hermes · Cline · GPS · Telegram</p>
+          <p class="muted">Les messages de tes agents apparaîtront ici.</p>
         </div>
       </div>
       <div id="detail-view" class="detail-view" hidden>
-        <button id="detail-back" class="link-btn back-btn" type="button">‹ Retour</button>
+        <button id="detail-back" class="link-btn back-btn" type="button">
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Retour
+        </button>
         <div class="detail-meta">
           <span class="source-chip" id="detail-source">hermes</span>
           <span id="detail-time" class="muted"></span>
         </div>
         <h2 id="detail-title"></h2>
         <p id="detail-body" class="detail-body"></p>
-        <pre id="detail-data" class="detail-data" hidden></pre>
+        <pre id="detail-data" class="detail-data" role="region" aria-label="Données de la notification" tabindex="0" hidden></pre>
         <div class="detail-actions">
-          <a id="detail-link" class="btn primary" target="_blank" rel="noopener noreferrer" hidden>Ouvrir le lien</a>
+          <a id="detail-link" class="btn primary" target="_blank" rel="noopener noreferrer" hidden>Ouvrir le lien<span class="sr-only"> dans un nouvel onglet</span></a>
           <button id="detail-read" class="btn ghost" type="button">Marquer lu</button>
           <button id="detail-dismiss" class="btn subtle" type="button">Rejeter</button>
         </div>
@@ -102,21 +109,25 @@
     </div>
 
     <div id="view-chat" class="view chat-view" role="tabpanel" aria-labelledby="tab-chat" hidden>
-      <div id="chat-scroll" class="chat-scroll" aria-live="polite"></div>
+      <div id="chat-scroll" class="chat-scroll" role="log" aria-label="Conversation" aria-live="polite" tabindex="0"></div>
       <form id="chat-form" class="chat-form" autocomplete="off">
         <label class="sr-only" for="chat-input">Message au bot</label>
-        <input id="chat-input" type="text" placeholder="/help, /list, /echo un message…" maxlength="2000">
+        <input id="chat-input" type="text" placeholder="/help ou /list" maxlength="2000" enterkeyhint="send" autocapitalize="none">
         <button class="btn primary small" type="submit">Envoyer</button>
       </form>
     </div>
 
     <footer class="panel-foot">
-      <div id="connect-box" class="connect-box">
+      <div id="connect-box" class="connect-box" hidden>
         <label class="sr-only" for="api-key">Clé API</label>
-        <input id="api-key" type="password" placeholder="Clé API (wsk_…)" autocomplete="off" spellcheck="false">
+        <input id="api-key" type="password" placeholder="Clé API (wsk_…)" autocomplete="off" spellcheck="false" enterkeyhint="go" autocapitalize="none" aria-describedby="foot-note">
         <button id="connect-btn" class="btn primary small" type="button">Connecter</button>
       </div>
-      <p class="foot-note" id="foot-note">Écho flash + brouillard discret · le panneau s'ouvre au clic</p>
+      <div class="session-line">
+        <p class="foot-note" id="foot-note">Clé temporaire pour cet onglet seulement.</p>
+        <button id="disconnect-btn" class="btn ghost small" type="button" hidden>Déconnecter</button>
+      </div>
+      <p id="demo-xp" class="foot-note demo-xp" hidden></p>
     </footer>
   </section>
 

@@ -20,7 +20,7 @@ import tempfile
 import urllib.request
 
 URL = "http://127.0.0.1:8783/api/p2/tts"
-DIR = r"C:\Users\inves\AppData\Local\hermes\cache\scratch"
+DIR = os.environ.get("AWEN_POPUP_DIR", os.getcwd())
 
 
 def dire(texte: str, jouer: bool = True, voix: str = "Liora") -> str:

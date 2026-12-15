@@ -16,6 +16,7 @@ import ctypes.wintypes as wt
 import json
 import os
 import sys
+from datetime import datetime, timezone
 import tkinter as tk
 from tkinter import font as tkfont
 
@@ -28,7 +29,7 @@ CYAN    = "#7fd9cb"
 GOLD    = "#efd294"
 GRIS    = "#263a47"
 
-ETAT_DEFAUT = r"C:\Users\inves\Documents\LIBELLULE_AUDITS\TWIN_FLOW_AWEN_20261214\LOCK_PROGRESS.json"
+ETAT_DEFAUT = os.path.join(os.environ.get("AWEN_POPUP_DIR", os.getcwd()), "LOCK_PROGRESS.json")
 
 
 class _AP(ctypes.Structure):
@@ -67,10 +68,70 @@ def _dpi():
         pass
 
 
+def _zone(root):
+    """Zone de travail du moniteur courant, en excluant la barre des tâches."""
+    try:
+        class Info(ctypes.Structure):
+            _fields_ = [("taille", wt.DWORD), ("total", wt.RECT), ("zone", wt.RECT), ("flags", wt.DWORD)]
+        user = ctypes.windll.user32
+        monitor = user.MonitorFromWindow
+        monitor.restype = wt.HANDLE
+        handle = monitor(wt.HWND(_hwnd(root)), 2)
+        info = Info()
+        info.taille = ctypes.sizeof(info)
+        if handle and user.GetMonitorInfoW(wt.HANDLE(handle), ctypes.byref(info)):
+            z = info.zone
+            return z.left, z.top, z.right, z.bottom
+    except (AttributeError, OSError, ValueError):
+        pass
+    return 0, 0, root.winfo_screenwidth(), root.winfo_screenheight()
+
+
+def _position(zone, x, y, largeur, hauteur):
+    gauche, haut, droite, bas = zone
+    return max(gauche, min(x, droite - largeur)), max(haut, min(y, bas - hauteur))
+
+
 def _mix(c1, c2, k):
     a = [int(c1[i:i+2], 16) for i in (1, 3, 5)]
     b = [int(c2[i:i+2], 16) for i in (1, 3, 5)]
     return "#%02x%02x%02x" % tuple(int(a[i] + (b[i]-a[i])*k) for i in range(3))
+
+
+def _pour_affichage(etat, maintenant=None):
+    """État visible, recalculé même si le fichier du pont reste figé."""
+    if etat.get("bridge") != "whisper.v2":
+        return etat  # Les anciennes fenêtres lisent des instantanés manuels.
+
+    def suspendre(statut, message):
+        return {"etape": "Hermes", "message": message, "pct": None, "status": statut,
+                "emoji": "■" if statut == "stopped" else "?"}
+
+    statut = etat.get("status")
+    maintenant = maintenant or datetime.now(timezone.utc)
+    if statut == "stopped":
+        return suspendre("stopped", "Pont arrêté")
+    try:
+        age = (maintenant - datetime.fromisoformat(etat["observed_at"])).total_seconds()
+        if age < 0:
+            return suspendre("unknown", "Horodatage non confirmé")
+        if etat.get("watch") and age >= 20:
+            return suspendre("stopped", "Pont sans signal")
+        if statut == "stale":
+            return suspendre("stale", "État périmé")
+        if statut != "fresh":
+            return suspendre("unknown", "État inconnu")
+        delai = (maintenant - datetime.fromisoformat(etat["maj"])).total_seconds()
+        if delai < 0:
+            return suspendre("unknown", "Horodatage non confirmé")
+        if delai >= 120:
+            return suspendre("stale", "État périmé")
+    except (KeyError, ValueError, TypeError, OverflowError):
+        return suspendre("unknown", "Horodatage non confirmé")
+    if "phase" in etat:
+        # Le cycle d'une tâche n'est jamais une mesure d'XP ni de progression.
+        return {k: etat[k] for k in ("etape", "message", "emoji", "maj", "phase", "status") if k in etat}
+    return etat
 
 
 class Popup(tk.Tk):
@@ -84,7 +145,7 @@ class Popup(tk.Tk):
         self.path = path
         self.y_offset = y_offset
         self.mtime = 0
-        self.etat = {}
+        self.etat = {"etape": "Hermes", "message": "État inconnu", "pct": None}
         self.grand = False
         self.W, self.H = self.PETIT
         self.overrideredirect(True)
@@ -101,6 +162,7 @@ class Popup(tk.Tk):
         else:
             self.x = sw - self.W - 16
             self.y = sh - self.H - 50 - self.y_offset
+        self.x, self.y = _position(_zone(self), self.x, self.y, self.W, self.H)
         self.geometry(f"{self.W}x{self.H}+{self.x}+{self.y}")
         self.c = tk.Canvas(self, width=self.W, height=self.H, bg=BG, highlightthickness=0, bd=0)
         self.c.pack(fill="both", expand=True)
@@ -122,11 +184,16 @@ class Popup(tk.Tk):
         try:
             st = os.stat(self.path)
             if st.st_mtime != self.mtime:
+                with open(self.path, encoding="utf-8-sig") as source:
+                    nouveau = json.load(source)
+                if not isinstance(nouveau, dict):
+                    raise ValueError("État invalide")
+                self.etat = nouveau
                 self.mtime = st.st_mtime
-                self.etat = json.load(open(self.path, encoding="utf-8"))
                 return True
-        except Exception:
-            pass
+        except (ValueError, OSError):
+            self.mtime = 0
+            self.etat = {"etape": "Hermes", "message": "État inconnu", "pct": None}
         return False
 
     def _press(self, e):
@@ -136,9 +203,22 @@ class Popup(tk.Tk):
         self.geometry(f"+{e.x_root - self._dx}+{e.y_root - self._dy}")
 
     def _basculer(self):
+        zone = _zone(self)
+        x, y = self.winfo_x(), self.winfo_y()
+        w, h = self.W, self.H
         self.grand = not self.grand
         self.W, self.H = self.GRAND if self.grand else self.PETIT
-        self.geometry(f"{self.W}x{self.H}+{self.winfo_x()}+{self.winfo_y()}")
+        # L'ancrage suit le bord le plus proche, même après un déplacement.
+        if self.centre:
+            x += (w - self.W) // 2
+            y += (h - self.H) // 2
+        else:
+            if 2 * x + w >= zone[0] + zone[2]:
+                x += w - self.W
+            if 2 * y + h >= zone[1] + zone[3]:
+                y += h - self.H
+        x, y = _position(zone, x, y, self.W, self.H)
+        self.geometry(f"{self.W}x{self.H}+{x}+{y}")
         self.c.configure(width=self.W, height=self.H)
         self._dessiner()
 
@@ -191,8 +271,9 @@ class Popup(tk.Tk):
         c.create_text(W-34, 13, text="–", fill=SUB, font=("Segoe UI", 10), tags="btn_moins")
         c.create_text(W-16, 13, text="×", fill=SUB, font=("Segoe UI", 10), tags="btn_close")
 
-        e = self.etat
-        cible = max(0.0, min(100.0, float(e.get("pct", 0) or 0)))
+        e = _pour_affichage(self.etat)
+        pourcentage = self._pourcentage()
+        connu = pourcentage is not None
 
         # ---- colonne texte (gauche) ----
         tx = 18
@@ -209,6 +290,8 @@ class Popup(tk.Tk):
 
         # ---- ligne XP (JOYAUX AWEN PRIMAL) : optionnelle, champ "xp_texte" ----
         xpt = str(e.get("xp_texte", "") or "").strip()
+        if not xpt and e.get("maj"):
+            xpt = "Instantané · " + str(e["maj"])[:24]
         if xpt:
             xpt, s3 = self._fit(xpt, maxw, 8 if not self.grand else 9, 6)
             c.create_text(tx, 61, anchor="w", text=xpt, fill=GOLD,
@@ -217,17 +300,20 @@ class Popup(tk.Tk):
         # ---- anneau compact (droite) ----
         cx, cy, R = W - 48, 62, 26
         c.create_oval(cx-R, cy-R, cx+R, cy+R, outline="#152734", width=3)
-        c.create_arc(cx-R, cy-R, cx+R, cy+R, start=90, extent=-max(0.01, self.pct_anim * 3.6),
-                     style="arc", outline=CYAN, width=3)
-        c.create_text(cx, cy-1, text=str(int(round(self.pct_anim))), fill=INK,
-                      font=("Segoe UI", 14, "bold"))
-        c.create_text(cx, cy+12, text="%", fill=SUB, font=("Segoe UI", 6))
+        if connu:
+            c.create_arc(cx-R, cy-R, cx+R, cy+R, start=90, extent=-max(0.01, self.pct_anim * 3.6),
+                         style="arc", outline=CYAN, width=3)
+            c.create_text(cx, cy-1, text=str(int(round(pourcentage))), fill=INK,
+                          font=("Segoe UI", 14, "bold"))
+            c.create_text(cx, cy+12, text="%", fill=SUB, font=("Segoe UI", 6))
+        else:
+            c.create_text(cx, cy, text="—", fill=SUB, font=("Segoe UI", 14))
 
         # ---- barre fine + shimmer (bas) ----
         bx1, bx2, by = 18, W - 18, H - 16
         self._pgon(bx1, by, bx2, by+3, 2, fill="#15242f", outline="")
         fin = bx1 + (bx2 - bx1) * (self.pct_anim / 100.0)
-        if fin > bx1 + 4:
+        if connu and fin > bx1 + 4:
             self._pgon(bx1, by, fin, by+3, 2, fill=CYAN, outline="")
             sw = 22
             sx = bx1 + max(0.0, (fin - bx1 - sw)) * self.shimmer
@@ -235,20 +321,30 @@ class Popup(tk.Tk):
 
         # ---- pastilles compactes (au-dessus de la barre, à gauche) ----
         try:
-            nn = int(e.get("etapes_faites", 0)); N = int(e.get("etapes_total", 9))
+            nn = int(e.get("etapes_faites", 0)); N = int(e.get("etapes_total", 0))
         except Exception:
-            nn, N = 0, 9
+            nn, N = 0, 0
         if N and self.grand:
             for i in range(min(N, 12)):
                 c.create_oval(18 + i*11, H-34, 18 + i*11 + 5, H-29,
                               fill=GOLD if i < nn else GRIS, outline="")
             c.create_text(W-16, H-32, anchor="e", text=f"{nn}/{N}", fill=SUB, font=("Segoe UI", 7))
 
+    def _pourcentage(self):
+        valeur = _pour_affichage(self.etat).get("pct")
+        if valeur is None or isinstance(valeur, bool):
+            return None
+        try:
+            valeur = float(valeur)
+            return valeur if 0 <= valeur <= 100 else None
+        except (ValueError, TypeError, OverflowError):
+            return None
+
     def _anim(self):
-        cible = max(0.0, min(100.0, float(self.etat.get("pct", 0) or 0)))
-        self.pct_anim += (cible - self.pct_anim) * 0.08
-        self.shimmer = (self.shimmer + 0.012) % 1.0
         self._lire()
+        cible = self._pourcentage()
+        self.pct_anim = 0.0 if cible is None else self.pct_anim + (cible - self.pct_anim) * 0.08
+        self.shimmer = (self.shimmer + 0.012) % 1.0
         self._dessiner()
         self.after(50, self._anim)
 

@@ -1,4 +1,5 @@
 import { DatabaseSync } from 'node:sqlite'
+import { migrateStore } from './migrations.mjs'
 import { mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 
@@ -34,6 +35,7 @@ CREATE TABLE IF NOT EXISTS notifications (
   idempotency_key TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_notifications_key_created ON notifications(key_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_notifications_expiry ON notifications(expires_at) WHERE expires_at IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_notifications_idem
   ON notifications(key_id, idempotency_key) WHERE idempotency_key IS NOT NULL;
 CREATE TABLE IF NOT EXISTS usage (
@@ -64,21 +66,69 @@ CREATE TABLE IF NOT EXISTS webhook_deliveries (
   created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_deliveries_webhook ON webhook_deliveries(webhook_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_deliveries_notification ON webhook_deliveries(notification_id);
+CREATE TRIGGER IF NOT EXISTS prune_notification_receipts AFTER DELETE ON notifications
+BEGIN
+  DELETE FROM webhook_deliveries WHERE notification_id = OLD.id;
+END;
+CREATE TABLE IF NOT EXISTS webhook_outbox (
+  delivery_id TEXT PRIMARY KEY,
+  webhook_id TEXT NOT NULL REFERENCES webhooks(id) ON DELETE CASCADE,
+  notification_id TEXT NOT NULL REFERENCES notifications(id) ON DELETE CASCADE,
+  event TEXT NOT NULL,
+  payload TEXT NOT NULL,
+  attempt INTEGER NOT NULL DEFAULT 0,
+  log_id INTEGER,
+  due_ms INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_outbox_due ON webhook_outbox(due_ms);
+CREATE INDEX IF NOT EXISTS idx_outbox_hook ON webhook_outbox(webhook_id);
+CREATE INDEX IF NOT EXISTS idx_outbox_notification ON webhook_outbox(notification_id);
 `
 
-export function openStore(path = ':memory:') {
+const MAX_STATEMENTS = 128
+const MAX_SQL_LENGTH = 4096
+
+export function openStore(path = ':memory:', { plans } = {}) {
   if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true })
   const db = new DatabaseSync(path)
-  if (path !== ':memory:') {
-    db.exec('PRAGMA journal_mode = WAL;')
+  // Cache local à la connexion, activé seulement après migration. Conserver le
+  // texte exact, jamais les résultats. SQLite recompile si le schéma change.
+  const idle = new Map()
+  function execute(method, sql, params) {
+    let statement = idle.get(sql)
+    if (statement) {
+      // Un appel réentrant ne doit pas réutiliser le curseur en cours.
+      idle.delete(sql)
+    } else {
+      statement = db.prepare(sql)
+      if (!store.migration || sql.length > MAX_SQL_LENGTH || !/^\s*(SELECT|INSERT|UPDATE|DELETE)\b/i.test(sql)) {
+        return statement[method](...params)
+      }
+    }
+    let result
+    try {
+      result = statement[method](...params)
+    } catch (error) {
+      // Abandonner la préparation sans jamais rejouer une écriture.
+      statement.close?.()
+      throw error
+    }
+    if (idle.has(sql)) {
+      statement.close?.()
+    } else {
+      if (idle.size >= MAX_STATEMENTS) {
+        const oldest = idle.keys().next().value
+        idle.get(oldest).close?.()
+        idle.delete(oldest)
+      }
+      idle.set(sql, statement)
+    }
+    return result
   }
-  db.exec('PRAGMA foreign_keys = ON;')
-  db.exec('PRAGMA busy_timeout = 3000;')
-  db.exec(SCHEMA)
-
-  const run = (sql, params = []) => db.prepare(sql).run(...params)
-  const get = (sql, params = []) => db.prepare(sql).get(...params)
-  const all = (sql, params = []) => db.prepare(sql).all(...params)
+  const run = (sql, params = []) => execute('run', sql, params)
+  const get = (sql, params = []) => execute('get', sql, params)
+  const all = (sql, params = []) => execute('all', sql, params)
 
   function tx(fn) {
     db.exec('BEGIN IMMEDIATE')
@@ -92,10 +142,19 @@ export function openStore(path = ':memory:') {
     }
   }
 
-  return {
+  const store = {
     raw: db,
     run, get, all, tx,
-    close: () => db.close(),
-    ping: () => db.prepare('SELECT 1 AS ok').get().ok === 1
+    close() { idle.clear(); db.close() },
+    ping: () => get('SELECT 1 AS ok').ok === 1
+  }
+  try {
+    db.exec('PRAGMA busy_timeout = 3000; PRAGMA foreign_keys = ON;')
+    store.migration = migrateStore(store, SCHEMA, plans)
+    if (path !== ':memory:') db.exec('PRAGMA journal_mode = WAL;')
+    return store
+  } catch (error) {
+    db.close()
+    throw error
   }
 }

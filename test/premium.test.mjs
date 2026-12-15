@@ -61,7 +61,7 @@ test('Market — rate limiting 429 et Retry-After', async t => {
 })
 
 test('Webhooks — verrou de plan, signature HMAC, livraison, suppression', async t => {
-  const s = await startServer()
+  const s = await startServer({allowLoopbackForTests:true})
   t.after(() => s.close())
 
   const free = await createKey(s.base, { name: 'free', plan: 'free' })
