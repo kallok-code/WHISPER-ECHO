@@ -8,13 +8,14 @@ import { normalize as normalizeTelegram, sendMessage } from '../modules/adapters
 
 test('FORGE AWEN — registre de modules valide et complet', async () => {
   const modules = validateRegistry()
-  assert.equal(modules.length, 5)
+  assert.equal(modules.length, 6)
   const kinds = Object.fromEntries(modules.map(m => [m.name, m.kind]))
   assert.equal(kinds.hermes, 'adapter')
   assert.equal(kinds.cline, 'adapter')
   assert.equal(kinds.gps, 'adapter')
   assert.equal(kinds.telegram, 'adapter')
   assert.equal(kinds['telegram-chatbot'], 'chatbot')
+  assert.equal(kinds['joyaux-awen-primal'], 'surface')
   for (const m of modules) assert.match(m.version, /^\d+\.\d+\.\d+$/)
 })
 

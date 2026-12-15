@@ -42,7 +42,7 @@ modules/
 | --- | --- | --- |
 | `name` | oui | identifiant unique (doit correspondre à `id` si `registry.json` porte un `name`) |
 | `version` | oui | SemVer (`1.0.0`) |
-| `kind` | oui | `adapter` ou `chatbot` (le chargeur accepte aussi `surface`, non utilisé ici) |
+| `kind` | oui | `adapter`, `chatbot` ou `surface` (surface = logique pure exposée, ex. `joyaux-awen-primal`) |
 | `entry` | oui | fichier ESM, **à l'intérieur** du dossier du module |
 | `description` | non | texte court |
 | `capabilities` | non | liste de chaînes (`ingest:gps`, …) |
@@ -96,6 +96,7 @@ Un seul module chatbot est actif (le premier de kind `chatbot` ou de path `chatb
 | gps | adapter | `ingest:gps` | `modules/adapters/gps/adapter.mjs` |
 | telegram | adapter | `ingest:telegram`, `telegram:sendMessage` | `modules/adapters/telegram/adapter.mjs` |
 | telegram-chatbot | chatbot | `chat:commands`, `ui:telegram-style` | `modules/chatbot/chatbot.mjs` |
+| joyaux-awen-primal | surface | `xp:paliers`, `xp:popup`, `awen:joyaux` | `modules/joyaux-awen-primal/joyaux.mjs` |
 
 ## Règles
 

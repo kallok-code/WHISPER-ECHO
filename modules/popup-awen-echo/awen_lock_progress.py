@@ -207,6 +207,13 @@ class Popup(tk.Tk):
         msg, s2 = self._fit(msg, maxw, 8 if not self.grand else 9, 7)
         c.create_text(tx, 43, anchor="w", text=msg, fill=SUB, font=("Segoe UI", s2))
 
+        # ---- ligne XP (JOYAUX AWEN PRIMAL) : optionnelle, champ "xp_texte" ----
+        xpt = str(e.get("xp_texte", "") or "").strip()
+        if xpt:
+            xpt, s3 = self._fit(xpt, maxw, 8 if not self.grand else 9, 6)
+            c.create_text(tx, 61, anchor="w", text=xpt, fill=GOLD,
+                          font=("Segoe UI", s3, "bold"))
+
         # ---- anneau compact (droite) ----
         cx, cy, R = W - 48, 62, 26
         c.create_oval(cx-R, cy-R, cx+R, cy+R, outline="#152734", width=3)

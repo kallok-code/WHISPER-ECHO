@@ -21,6 +21,9 @@ message, pastilles d'étapes (`n/N`), barre fine avec reflet.
   "etapes_total": 9, "message": "24 dépôts mesurés" }
 ```
 
+Champ optionnel `xp_texte` (JOYAUX AWEN PRIMAL) : s'il est présent, une ligne or s'ajoute sous le
+message (« Niv.3 💎 Cristal · 350/450 XP »). Voir `docs/JOYAUX_AWEN_PRIMAL.md`.
+
 ## Lancer
 
 ```powershell

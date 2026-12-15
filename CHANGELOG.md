@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.1.0 — 2026-12-15
+
+**GÉOMÉTRIE** (icônes réduites, mise en page resserrée) + **JOYAUX AWEN PRIMAL** (XP du popup).
+
+### Ajouté
+- Module FORGE AWEN `joyaux-awen-primal` (kind `surface`) : 9 paliers-joyaux (Éclat → Joyau AWEN PRIMAL), `xpDeLEtat`, `palierDe`, `resumeXp` — pur, sans dépendance. 4 tests (`test/joyaux.test.mjs`).
+- Popup `awen_lock_progress.py` : ligne XP optionnelle (`"xp_texte"` dans le JSON d'état, couleur or).
+- `docs/JOYAUX_AWEN_PRIMAL.md`.
+
+### GÉOMÉTRIE (whisper.css + index.html)
+- Onglet flottant 58 → 46 px ; orbe 44 → 36 px ; SVG 34 → 24 px ; badge 20 → 16 px (texte 9,5 px).
+- Beacon 30 → 26 px, cœur 9 → 7 px, compteur 10,5 px ; position bottom 96 → 78 px, right 38 → 32 px.
+- Anneaux du sonar 58 → 46 px (lavasse recentrée à 49 px du coin).
+- Panneau : 404 → 392 px de large, bottom 98 → 78 px, max-height 640 px (104 px de marge), origine d'animation sur le centre de l'onglet (`calc(100% - 49px)`).
+- `.icon-btn` 30 → 26 px, croix 16 → 12 px ; `.empty-orb` 54 → 42 px ; mobile bottom 88 → 70 px.
+- Registre : 6 modules attendus (check + test).
+- 18 tests `node --test` + `npm run check` = PASS ; échantillon `samples/whisper-design-sample.html` régénéré.
+
 ## 1.0.0 — 2026-12-15
 
 Première version indépendante de WHISPER-ECHO (front de notifications + API marché premium).

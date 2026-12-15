@@ -9,7 +9,7 @@ test('API — santé, plans, OpenAPI, docs et en-têtes de sécurité', async t 
   const health = await request(s.base, '/health')
   assert.equal(health.status, 200)
   assert.equal(health.json.service, 'whisper-echo')
-  assert.equal(health.json.version, '1.0.0')
+  assert.equal(health.json.version, '1.1.0')
   assert.ok(health.headers.get('x-request-id'))
   assert.equal(health.headers.get('x-content-type-options'), 'nosniff')
   assert.equal(health.headers.get('x-frame-options'), 'DENY')
@@ -17,7 +17,7 @@ test('API — santé, plans, OpenAPI, docs et en-têtes de sécurité', async t 
   const ready = await request(s.base, '/ready')
   assert.equal(ready.status, 200)
   assert.equal(ready.json.status, 'ready')
-  assert.equal(ready.json.modules, 5)
+  assert.equal(ready.json.modules, 6)
 
   const plans = await request(s.base, '/v1/plans')
   assert.equal(plans.status, 200)

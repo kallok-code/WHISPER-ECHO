@@ -11,8 +11,8 @@ Le design sert le **silence visuel** : l'écran de travail reste calme, l'écho 
 | Étape | Fichier | Effet mesurable |
 | --- | --- | --- |
 | 1. Notification reçue (SSE) | `public/whisper.js: handleIncoming` | `#sonar.is-active` pendant 1,45 s ; classe `data-level` positionnée |
-| 2. Écho flash sonar | `whisper.css: sonar-ring / sonar-wash` | 3 anneaux (58 px, scale 1→26, délais 0 / 0,13 / 0,26 s, 1,35 s) + lavasse radiale `mix-blend-mode: screen` ; `pointer-events:none` |
-| 3. Bouton néon discret | `whisper.js: syncIndicators` | `#echo-beacon` visible **après** 900 ms ; capsule 30 px, cœur pulsant, compteur ; aucun autre badge |
+| 2. Écho flash sonar | `whisper.css: sonar-ring / sonar-wash` | 3 anneaux (46 px, scale 1→26, délais 0 / 0,13 / 0,26 s, 1,35 s) + lavasse radiale `mix-blend-mode: screen` ; `pointer-events:none` |
+| 3. Bouton néon discret | `whisper.js: syncIndicators` | `#echo-beacon` visible **après** 900 ms ; capsule 26 px, cœur pulsant, compteur ; aucun autre badge |
 | 4. Ouverture | clic sur `#echo-beacon` ou `#whisper-tab` | `#whisper-panel` visible ; `aria-expanded=true` ; beacon masqué |
 | 5. Détails | clic sur une ligne → `openDetail` | `#detail-view` : source, titre, corps, data JSON, lien, « Marquer lu », « Rejeter » ; `PATCH read` |
 | 6. Fermeture | ×, Échap, clic à l'extérieur | panneau masqué ; focus retour sur la bulle via Échap |
@@ -47,7 +47,8 @@ Niveaux : `info` bleu `87,215,255` · `success` menthe `109,255,214` · `warning
 
 - Boutons réels `<button>` avec `aria-label`, `aria-expanded`, `aria-haspopup="dialog"`, `aria-controls`.
 - Pile `aria-live="polite"` sur la liste et le chat ; rôle `dialog` non modal (`aria-modal="false"`), le panneau ne capture pas les clics extérieurs (Échap/outside ferme).
-- Cibles : bulle 58 px ; beacon 30 px de haut × ≥34 px ; boutons 30–36 px (améliorable > 44 px sur tactile).
+- Cibles : bulle 46 px ; beacon 26 px de haut × ≥30 px ; boutons 26–36 px (améliorable > 44 px sur tactile).
+- GÉOMÉTRIE 1.1.0 : onglet 46 px (orbe 36, SVG 24), badge 16 px (9,5 px), panneau 392 px à 78 px du bas, anneaux 46 px, `.icon-btn` 26 px (croix 12 px), `.empty-orb` 42 px.
 - Contraste : titres et CTA conformes ; micro-textes à surveiller (voir Limites).
 - Focus visible : contour néon 2 px sur tous les contrôles.
 - Le clic ouvre les détails puis marque lu ; une ligne lue reste consultable.

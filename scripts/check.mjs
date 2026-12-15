@@ -33,7 +33,7 @@ for (const jsonFile of ['package.json', 'config/plans.json', 'modules/registry.j
 
 try {
   const modules = validateRegistry(join(ROOT, 'modules'))
-  if (modules.length !== 5) failures.push(`registre: 5 modules attendus, ${modules.length} trouvés`)
+  if (modules.length !== 6) failures.push(`registre: 6 modules attendus, ${modules.length} trouvés`)
   notes.push(`modules: ${modules.map(m => `${m.name}@${m.version}`).join(', ')}`)
 } catch (error) { failures.push(`registre: ${error.message}`) }
 

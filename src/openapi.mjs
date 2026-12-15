@@ -50,7 +50,7 @@ export function buildOpenApi(plans) {
     openapi: '3.1.0',
     info: {
       title: 'WHISPER-ECHO API',
-      version: '1.0.0',
+      version: '1.1.0',
       description: 'API marché premium pour échos de notification : Hermes, Cline, GPS, Telegram, chatbot et surfaces glassmorphism. Écho flash + brouillard discret, SSE, webhooks signés, quotas par plan.',
       license: { name: 'MIT' }
     },
