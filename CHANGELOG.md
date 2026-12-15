@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.2 — 2026-12-15
+
+**Progression XP dans la bulle WHISPER** (la bulle flottante affiche son anneau).
+
+- `public/xp.json` (pct, niveau, joyau, xp_texte) servi par le serveur (`/xp.json`).
+- `.whisper-tab::before` : anneau conique `conic-gradient` piloté par `--xp` (0-100), couronne de 2,5 px.
+- `whisper.js` : `chargerXp()` lit `/xp.json` au boot, pose `--xp` et met le `title` (Niv + XP).
+- Tests 18/18, check PASS, échantillon régénéré.
 ## 1.1.1 — 2026-12-15
 
 **Onglets WHISPER — premium glass 60 % sans fond** (Kevin).

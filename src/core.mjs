@@ -11,7 +11,7 @@ import {
 } from './validate.mjs'
 import { createModules } from './modules.mjs'
 
-export const VERSION = '1.1.1'
+export const VERSION = '1.1.2'
 
 const JSON_HEADERS = { 'content-type': 'application/json; charset=utf-8' }
 

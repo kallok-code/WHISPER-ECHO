@@ -162,6 +162,15 @@ body.overlay .backdrop { display: none; }
   transition: transform .28s cubic-bezier(.2, .9, .3, 1), opacity .28s ease, box-shadow .28s ease, border-color .28s ease;
   -webkit-tap-highlight-color: transparent;
 }
+.whisper-tab { --xp: 0; }
+/* progression XP dans la bulle (15/12) : anneau conique cyan/or, masqué en couronne de 2,5 px */
+.whisper-tab::before {
+  content: ""; position: absolute; inset: -4px; border-radius: 50%;
+  background: conic-gradient(from -90deg, var(--neon) calc(var(--xp) * 1%), rgba(87, 215, 255, .10) 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
+  pointer-events: none; opacity: .9;
+}
 .whisper-tab:hover { opacity: 1; transform: translateY(-2px); border-color: var(--line-strong); }
 .whisper-tab:active { transform: translateY(0) scale(.97); }
 .whisper-tab:focus-visible, .echo-beacon:focus-visible, .icon-btn:focus-visible,

@@ -9,7 +9,7 @@ test('API — santé, plans, OpenAPI, docs et en-têtes de sécurité', async t 
   const health = await request(s.base, '/health')
   assert.equal(health.status, 200)
   assert.equal(health.json.service, 'whisper-echo')
-  assert.equal(health.json.version, '1.1.1')
+  assert.equal(health.json.version, '1.1.2')
   assert.ok(health.headers.get('x-request-id'))
   assert.equal(health.headers.get('x-content-type-options'), 'nosniff')
   assert.equal(health.headers.get('x-frame-options'), 'DENY')

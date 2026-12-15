@@ -600,6 +600,18 @@ if (FORCE_DEMO) {
   else { els.liveDot.dataset.state = 'off'; els.planChip.textContent = 'hors ligne' }
 }
 
+async function chargerXp() {
+  try {
+    const r = await fetch('/xp.json', { cache: 'no-store' })
+    if (!r.ok) return
+    const xp = await r.json()
+    const pct = Math.max(0, Math.min(100, Number(xp.pct) || 0))
+    els.tab.style.setProperty('--xp', String(pct))
+    if (xp.xp_texte) els.tab.title = `${xp.xp_texte} — ${pct} %`
+  } catch { /* échantillon autonome / hors ligne : silencieux */ }
+}
+chargerXp()
+
 window.__whisper = {
   state, handleIncoming, triggerEcho, openPanel, closePanel, switchTab, openDetail,
   sampleIncoming, freezeEcho, syncIndicators, renderList

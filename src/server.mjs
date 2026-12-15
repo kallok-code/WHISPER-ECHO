@@ -20,7 +20,8 @@ const STATIC = new Map([
   ['/docs', ['docs.html', 'text/html; charset=utf-8']],
   ['/docs.html', ['docs.html', 'text/html; charset=utf-8']],
   ['/favicon.svg', ['favicon.svg', 'image/svg+xml']],
-  ['/manifest.webmanifest', ['manifest.webmanifest', 'application/manifest+json']]
+  ['/manifest.webmanifest', ['manifest.webmanifest', 'application/manifest+json']],
+  ['/xp.json', ['xp.json', 'application/json; charset=utf-8']]
 ])
 
 const CSP_HTML = "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
