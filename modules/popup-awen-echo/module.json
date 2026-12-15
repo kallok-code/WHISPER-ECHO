@@ -1,0 +1,8 @@
+{
+  "name": "awen-echo-popup",
+  "version": "2.0.0",
+  "kind": "popup",
+  "description": "Popups flottants AWEN ECHO — notification glass (anneau %, emoji, étapes) et suivi de progression LOCK PRIORITÉ (glassmorphisme, transparence 4K, glisser-déposer, agrandir/réduire/fermer). Windows, Tkinter, sans dépendance externe (sauf numpy pour la boucle voix).",
+  "entry": "awen_lock_progress.py",
+  "capabilities": ["popup:notice", "popup:progress", "voice:liora", "voice:listen"]
+}
