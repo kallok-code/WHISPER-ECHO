@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""AWEN ECHO — popup flottant premium v4 (layout strict, zéro chevauchement).
+"""AWEN ECHO — popup flottant v5 « compact premium » (glassmorphisme + transparence).
 
-Grille : marque (haut-gauche) · boutons (haut-droite) · anneau % (gauche) ·
-emoji + titre + message (droite, auto-ajustés) · barre fine (sous le texte) ·
-pastilles d'étapes + n/N (ligne du bas).
-Verre : acrylic + alpha 0.94 + DPI aware 4K.
-Animations sobres : easing de l'anneau, reflet glissant sur la barre, lueur fixe.
-Contrôles : clic-glisser = déplacer · [–] ou double-clic = agrandir/réduire · [×] = fermer.
+- Compact : 400×140 (petit) / 560×196 (grand). 1 ligne de titre auto-ajustée + message optionnel.
+- Glass : alpha 0.86 (transparence réelle) + acrylic (flou d'arrière-plan) + reflets (rim light,
+  highlight haut-gauche) + dégradé vertical de panneau (verre) + liseré or→cyan.
+- Animations sobres : easing de l'anneau, reflet glissant sur la barre. Aucun mouvement aléatoire.
+- Contrôles : clic-glisser = déplacer · [–] ou double-clic = agrandir/réduire · [×] = fermer.
 """
 from __future__ import annotations
 
@@ -20,14 +19,14 @@ import sys
 import tkinter as tk
 from tkinter import font as tkfont
 
-BG      = "#060d14"
-PANNEAU = "#0b1a24"
-INK     = "#ebf3ff"
-SUB     = "#8fa6b4"
-CYAN    = "#7fe8ff"
-CYAN2   = "#3aa6c9"
+BG      = "#040e18"   # fond AWEN
+PANN1   = "#0b1c28"   # panneau haut
+PANN2   = "#07131c"   # panneau bas
+INK     = "#fff9e9"
+SUB     = "#a4b9c3"
+CYAN    = "#7fd9cb"
 GOLD    = "#efd294"
-GRIS    = "#2a3b4a"
+GRIS    = "#263a47"
 
 ETAT_DEFAUT = r"C:\Users\inves\Documents\LIBELLULE_AUDITS\TWIN_FLOW_AWEN_20261214\LOCK_PROGRESS.json"
 
@@ -49,7 +48,7 @@ def _hwnd(root):
 
 def _verre(hwnd):
     try:
-        pol = _AP(4, 2, 0xCC2A1609, 0)
+        pol = _AP(4, 2, 0xC01F120A, 0)      # acrylic + teinte sombre semi-transparente
         dat = _WD(19, ctypes.cast(ctypes.pointer(pol), ctypes.c_void_p), ctypes.sizeof(pol))
         ctypes.windll.user32.SetWindowCompositionAttribute(wt.HWND(hwnd), ctypes.byref(dat))
     except Exception:
@@ -75,11 +74,12 @@ def _mix(c1, c2, k):
 
 
 class Popup(tk.Tk):
-    PETIT = (470, 168)
-    GRAND = (640, 224)
+    PETIT = (400, 140)
+    GRAND = (560, 196)
 
-    def __init__(self, path, y_offset=0):
+    def __init__(self, path, y_offset=0, centre=False):
         _dpi()
+        self.centre = centre
         super().__init__()
         self.path = path
         self.y_offset = y_offset
@@ -90,13 +90,17 @@ class Popup(tk.Tk):
         self.overrideredirect(True)
         self.attributes("-topmost", True)
         try:
-            self.attributes("-alpha", 0.94)
+            self.attributes("-alpha", 0.86)       # OPACITÉ / transparence
         except tk.TclError:
             pass
         self.configure(bg=BG)
         sw, sh = self.winfo_screenwidth(), self.winfo_screenheight()
-        self.x = sw - self.W - 18
-        self.y = sh - self.H - 54 - self.y_offset
+        if getattr(self, "centre", False):
+            self.x = (sw - self.W) // 2
+            self.y = (sh - self.H) // 2
+        else:
+            self.x = sw - self.W - 16
+            self.y = sh - self.H - 50 - self.y_offset
         self.geometry(f"{self.W}x{self.H}+{self.x}+{self.y}")
         self.c = tk.Canvas(self, width=self.W, height=self.H, bg=BG, highlightthickness=0, bd=0)
         self.c.pack(fill="both", expand=True)
@@ -113,6 +117,7 @@ class Popup(tk.Tk):
         self._dessiner()
         self.after(50, self._anim)
 
+    # ---------------- état / contrôles ----------------
     def _lire(self):
         try:
             st = os.stat(self.path)
@@ -137,6 +142,7 @@ class Popup(tk.Tk):
         self.c.configure(width=self.W, height=self.H)
         self._dessiner()
 
+    # ---------------- dessin ----------------
     def _pgon(self, x1, y1, x2, y2, r, **kw):
         c = self.c
         pts = [x1+r, y1, x2-r, y1, x2, y1, x2, y1+r, x2, y2-r, x2, y2,
@@ -144,7 +150,6 @@ class Popup(tk.Tk):
         return c.create_polygon(pts, smooth=True, **kw)
 
     def _fit(self, txt, maxw, smax, smin):
-        """réduit la police jusqu'à rentrer ; ajoute … si même le minimum dépasse"""
         f = tkfont.Font(family="Segoe UI", size=smax, weight="bold")
         if f.measure(txt) <= maxw:
             return txt, smax
@@ -165,70 +170,72 @@ class Popup(tk.Tk):
         W, H = self.W, self.H
         c.delete("all")
 
-        self._pgon(0, 0, W, H, 16, fill=PANNEAU, outline="")
-        seg = 20
+        # ---- verre : dégradé vertical en 5 bandes + highlight ----
+        n = 6
+        for i in range(n):
+            y0 = 1 + (H - 2) * i / n
+            y1 = 1 + (H - 2) * (i + 1) / n + 1
+            col = _mix(PANN1, PANN2, i / (n - 1))
+            self._pgon(2, y0, W-2, y1 + 6, 14, fill=col, outline="")
+        # rim light (haut) + reflet gauche
+        c.create_line(22, 2, W-22, 2, fill=_mix(PANN1, "#ffffff", 0.55), width=1)
+        c.create_line(6, 20, 6, H-24, fill=_mix(PANN1, "#ffffff", 0.18), width=1)
+        # liseré or -> cyan
+        seg = 18
         for i in range(seg):
-            k = i / (seg - 1)
-            x0 = 8 + (W - 16) * i / seg
-            c.create_line(x0, 1, x0 + (W-16)/seg + 1, 1, fill=_mix(GOLD, CYAN, k), width=1)
-        self._pgon(1, 1, W-1, H-1, 16, fill="", outline="#14303f", width=1)
+            x0 = 10 + (W - 20) * i / seg
+            c.create_line(x0, 1, x0 + (W-20)/seg + 1, 1, fill=_mix(GOLD, CYAN, i/(seg-1)), width=1)
+        self._pgon(1, 1, W-1, H-1, 16, fill="", outline="#1b343f", width=1)
 
-        # --- bandeau : marque / boutons ---
-        c.create_text(14, 14, anchor="w", text="AWEN ECHO", fill=CYAN2, font=("Segoe UI", 7, "bold"))
-        c.create_text(W-36, 14, text="–", fill=SUB, font=("Segoe UI", 11), tags="btn_moins")
-        c.create_text(W-18, 14, text="×", fill=SUB, font=("Segoe UI", 11), tags="btn_close")
+        # ---- contrôles discrets ----
+        c.create_text(W-34, 13, text="–", fill=SUB, font=("Segoe UI", 10), tags="btn_moins")
+        c.create_text(W-16, 13, text="×", fill=SUB, font=("Segoe UI", 10), tags="btn_close")
 
         e = self.etat
         cible = max(0.0, min(100.0, float(e.get("pct", 0) or 0)))
 
-        # --- anneau (colonne gauche) ---
-        cx, cy, R = 50, 76, 30
-        c.create_oval(cx-R, cy-R, cx+R, cy+R, outline="#152734", width=4)
-        c.create_arc(cx-R, cy-R, cx+R, cy+R, start=90, extent=-max(0.01, self.pct_anim * 3.6),
-                     style="arc", outline=CYAN, width=4)
-        c.create_text(cx, cy-2, text=str(int(round(self.pct_anim))), fill=INK,
-                      font=("Segoe UI", 16, "bold"))
-        c.create_text(cx, cy+13, text="%", fill=SUB, font=("Segoe UI", 7))
-
-        # --- emoji ---
-        c.create_text(92, cy - 2, anchor="w", text=str(e.get("emoji", "⚡"))[:2], fill=INK,
-                      font=("Segoe UI Emoji", 19 if not self.grand else 24))
-
-        # --- titre + message (colonne droite, auto-ajustés) ---
-        tx = 124
-        maxw = W - tx - 14
+        # ---- colonne texte (gauche) ----
+        tx = 18
+        emoji = str(e.get("emoji", "⚡"))[:2]
+        c.create_text(tx, 30, anchor="w", text=emoji, fill=INK, font=("Segoe UI Emoji", 15))
+        tx += 30
+        maxw = W - tx - 92
         titre = str(e.get("etape", "LOCK")).upper()
-        titre, s = self._fit(titre, maxw, 11 if not self.grand else 13, 8)
-        c.create_text(tx, 34, anchor="w", text=titre, fill=INK, font=("Segoe UI", s, "bold"))
+        titre, s = self._fit(titre, maxw, 10 if not self.grand else 12, 8)
+        c.create_text(tx, 25, anchor="w", text=titre, fill=INK, font=("Segoe UI", s, "bold"))
         msg = str(e.get("message", ""))
         msg, s2 = self._fit(msg, maxw, 8 if not self.grand else 9, 7)
-        c.create_text(tx, 52, anchor="w", text=msg, fill=SUB, font=("Segoe UI", s2))
+        c.create_text(tx, 43, anchor="w", text=msg, fill=SUB, font=("Segoe UI", s2))
 
-        # --- barre fine + reflet ---
-        bx1, bx2, by = tx, W - 16, 70
-        self._pgon(bx1, by, bx2, by+3, 2, fill="#152734", outline="")
+        # ---- anneau compact (droite) ----
+        cx, cy, R = W - 48, 62, 26
+        c.create_oval(cx-R, cy-R, cx+R, cy+R, outline="#152734", width=3)
+        c.create_arc(cx-R, cy-R, cx+R, cy+R, start=90, extent=-max(0.01, self.pct_anim * 3.6),
+                     style="arc", outline=CYAN, width=3)
+        c.create_text(cx, cy-1, text=str(int(round(self.pct_anim))), fill=INK,
+                      font=("Segoe UI", 14, "bold"))
+        c.create_text(cx, cy+12, text="%", fill=SUB, font=("Segoe UI", 6))
+
+        # ---- barre fine + shimmer (bas) ----
+        bx1, bx2, by = 18, W - 18, H - 16
+        self._pgon(bx1, by, bx2, by+3, 2, fill="#15242f", outline="")
         fin = bx1 + (bx2 - bx1) * (self.pct_anim / 100.0)
         if fin > bx1 + 4:
             self._pgon(bx1, by, fin, by+3, 2, fill=CYAN, outline="")
-            sw = 24
+            sw = 22
             sx = bx1 + max(0.0, (fin - bx1 - sw)) * self.shimmer
-            c.create_rectangle(sx, by, min(sx + sw, fin), by + 3, fill="#d8f7ff", outline="")
+            c.create_rectangle(sx, by, min(sx + sw, fin), by + 3, fill="#e6fbff", outline="")
 
-        # --- pastilles + n/N ---
+        # ---- pastilles compactes (au-dessus de la barre, à gauche) ----
         try:
-            n = int(e.get("etapes_faites", 0)); N = int(e.get("etapes_total", 9))
+            nn = int(e.get("etapes_faites", 0)); N = int(e.get("etapes_total", 9))
         except Exception:
-            n, N = 0, 9
-        if N:
-            x0, y0 = tx, H - 26
-            esp = 12 if N <= 12 else 9
-            for i in range(min(N, 16)):
-                c.create_oval(x0 + i*esp, y0, x0 + i*esp + 5, y0 + 5,
-                              fill=GOLD if i < n else GRIS, outline="")
-            c.create_text(W - 16, y0 + 2, anchor="e", text=f"{n}/{N}", fill=SUB, font=("Segoe UI", 8))
-
-        # --- pied discret ---
-        c.create_text(14, H - 26, anchor="w", text="LOCK", fill=CYAN2, font=("Segoe UI", 7, "bold"))
+            nn, N = 0, 9
+        if N and self.grand:
+            for i in range(min(N, 12)):
+                c.create_oval(18 + i*11, H-34, 18 + i*11 + 5, H-29,
+                              fill=GOLD if i < nn else GRIS, outline="")
+            c.create_text(W-16, H-32, anchor="e", text=f"{nn}/{N}", fill=SUB, font=("Segoe UI", 7))
 
     def _anim(self):
         cible = max(0.0, min(100.0, float(self.etat.get("pct", 0) or 0)))
@@ -243,8 +250,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--etat-fichier", default=ETAT_DEFAUT)
     ap.add_argument("--y-offset", type=int, default=0)
+    ap.add_argument("--centre", action="store_true")
     a = ap.parse_args()
-    Popup(a.etat_fichier, a.y_offset).mainloop()
+    Popup(a.etat_fichier, a.y_offset, a.centre).mainloop()
     return 0
 
 
