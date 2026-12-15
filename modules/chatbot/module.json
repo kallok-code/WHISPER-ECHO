@@ -1,0 +1,8 @@
+{
+  "name": "telegram-chatbot",
+  "version": "1.0.0",
+  "kind": "chatbot",
+  "description": "Chatbot façon Telegram pour WHISPER-ECHO : /help, /status, /list, /read, /echo, /stats. Répond en texte, sans dépendance.",
+  "entry": "chatbot.mjs",
+  "capabilities": ["chat:commands", "ui:telegram-style"]
+}

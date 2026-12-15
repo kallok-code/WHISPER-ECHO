@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="fr-CA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#050b12">
+  <meta name="description" content="WHISPER-ECHO — écho flash sonar et brouillard discret. Notifications Hermes, Cline, GPS et plus.">
+  <title>WHISPER-ECHO — écho discret</title>
+  <link rel="stylesheet" href="/whisper.css">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="/manifest.webmanifest">
+</head>
+<body>
+  <div class="backdrop" aria-hidden="true">
+    <span class="glow glow-a"></span>
+    <span class="glow glow-b"></span>
+    <span class="glow glow-c"></span>
+    <span class="veil"></span>
+  </div>
+
+  <div id="sonar" class="sonar" aria-hidden="true" data-level="info">
+    <span class="screen-wash"></span>
+    <span class="ring ring-1"></span>
+    <span class="ring ring-2"></span>
+    <span class="ring ring-3"></span>
+  </div>
+
+  <header class="brand" aria-hidden="true">
+    <span class="brand-mark"></span>
+    <span class="brand-name">WHISPER<span class="brand-sep">·</span>ECHO</span>
+    <span class="brand-sub">écho discret</span>
+  </header>
+
+  <button id="echo-beacon" class="echo-beacon" type="button" hidden
+          aria-label="Nouvelle notification — ouvrir les détails">
+    <span class="beacon-core" aria-hidden="true"></span>
+    <span class="beacon-count" id="beacon-count">1</span>
+  </button>
+
+  <button id="whisper-tab" class="whisper-tab glass" type="button"
+          aria-label="Ouvrir WHISPER-ECHO" aria-haspopup="dialog" aria-expanded="false" aria-controls="whisper-panel">
+    <span class="tab-orb" aria-hidden="true">
+      <svg viewBox="0 0 48 48" fill="none" aria-hidden="true">
+        <circle cx="24" cy="24" r="4.2" fill="currentColor" opacity=".95"/>
+        <path d="M15.5 15.5a12 12 0 0 0 0 17" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".55"/>
+        <path d="M32.5 15.5a12 12 0 0 1 0 17" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".55"/>
+        <path d="M10.5 10.5a19 19 0 0 0 0 27" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".28"/>
+        <path d="M37.5 10.5a19 19 0 0 1 0 27" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".28"/>
+      </svg>
+    </span>
+    <span class="tab-badge" id="tab-badge" hidden>0</span>
+  </button>
+
+  <section id="whisper-panel" class="whisper-panel glass" role="dialog" aria-modal="false"
+           aria-labelledby="panel-title" hidden>
+    <header class="panel-head">
+      <div class="panel-id">
+        <span class="live-dot" id="live-dot" data-state="off" aria-hidden="true"></span>
+        <h1 id="panel-title">WHISPER<span class="brand-sep">·</span>ECHO</h1>
+        <span class="plan-chip" id="plan-chip">hors ligne</span>
+      </div>
+      <button id="panel-close" class="icon-btn" type="button" aria-label="Fermer le panneau">
+        <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </button>
+    </header>
+
+    <nav class="panel-tabs" role="tablist" aria-label="Sections WHISPER-ECHO">
+      <button class="tab is-active" id="tab-notifications" role="tab" aria-selected="true"
+              aria-controls="view-notifications" type="button">Notifications</button>
+      <button class="tab" id="tab-chat" role="tab" aria-selected="false"
+              aria-controls="view-chat" type="button">Chat</button>
+      <span class="tab-spacer"></span>
+      <button id="mark-all" class="link-btn" type="button">Tout lu</button>
+    </nav>
+
+    <div id="view-notifications" class="view" role="tabpanel" aria-labelledby="tab-notifications">
+      <div id="list-view" class="list-view">
+        <ul id="notif-list" class="notif-list" aria-live="polite"></ul>
+        <div id="empty-state" class="empty-state">
+          <div class="empty-orb" aria-hidden="true">
+            <span></span><span></span><span></span>
+          </div>
+          <p class="empty-title">Aucun écho pour le moment.</p>
+          <p class="muted">Une source écrit, le sonar répond.<br>Hermes · Cline · GPS · Telegram</p>
+        </div>
+      </div>
+      <div id="detail-view" class="detail-view" hidden>
+        <button id="detail-back" class="link-btn back-btn" type="button">‹ Retour</button>
+        <div class="detail-meta">
+          <span class="source-chip" id="detail-source">hermes</span>
+          <span id="detail-time" class="muted"></span>
+        </div>
+        <h2 id="detail-title"></h2>
+        <p id="detail-body" class="detail-body"></p>
+        <pre id="detail-data" class="detail-data" hidden></pre>
+        <div class="detail-actions">
+          <a id="detail-link" class="btn primary" target="_blank" rel="noopener noreferrer" hidden>Ouvrir le lien</a>
+          <button id="detail-read" class="btn ghost" type="button">Marquer lu</button>
+          <button id="detail-dismiss" class="btn subtle" type="button">Rejeter</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="view-chat" class="view chat-view" role="tabpanel" aria-labelledby="tab-chat" hidden>
+      <div id="chat-scroll" class="chat-scroll" aria-live="polite"></div>
+      <form id="chat-form" class="chat-form" autocomplete="off">
+        <label class="sr-only" for="chat-input">Message au bot</label>
+        <input id="chat-input" type="text" placeholder="/help, /list, /echo un message…" maxlength="2000">
+        <button class="btn primary small" type="submit">Envoyer</button>
+      </form>
+    </div>
+
+    <footer class="panel-foot">
+      <div id="connect-box" class="connect-box">
+        <label class="sr-only" for="api-key">Clé API</label>
+        <input id="api-key" type="password" placeholder="Clé API (wsk_…)" autocomplete="off" spellcheck="false">
+        <button id="connect-btn" class="btn primary small" type="button">Connecter</button>
+      </div>
+      <p class="foot-note" id="foot-note">Écho flash + brouillard discret · le panneau s'ouvre au clic</p>
+    </footer>
+  </section>
+
+  <div id="toast" class="toast glass" role="status" aria-live="polite" hidden></div>
+
+  <script src="/whisper.js" type="module"></script>
+</body>
+</html>

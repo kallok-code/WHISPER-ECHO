@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="fr-CA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WHISPER-ECHO — API & modules</title>
+  <link rel="stylesheet" href="/whisper.css">
+  <style>
+    body { overflow: auto; }
+    .doc { position: relative; z-index: 1; max-width: 860px; margin: 0 auto; padding: 84px 24px 80px; }
+    .doc h1 { font-size: 26px; letter-spacing: .04em; margin: 0 0 8px; }
+    .doc h2 { font-size: 15px; margin: 34px 0 10px; letter-spacing: .06em; text-transform: uppercase; color: var(--neon-2); }
+    .doc p, .doc li { color: var(--ink-soft); font-size: 13.5px; line-height: 1.7; }
+    .doc code, .doc pre { font-family: var(--mono); font-size: 12px; color: #bfe6f7; }
+    .doc pre { background: rgba(4, 13, 22, .6); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; overflow: auto; }
+    .doc .card { background: rgba(10, 27, 40, .52); border: 1px solid var(--line); border-radius: 18px; padding: 16px 20px; margin: 14px 0; }
+    .doc a { color: var(--neon); }
+    .doc table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    .doc th, .doc td { text-align: left; padding: 8px 10px; border-bottom: 1px solid rgba(150, 224, 255, .1); color: var(--ink-soft); }
+    .doc th { color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; }
+    .kbd { font-family: var(--mono); font-size: 11px; color: var(--neon-2); background: rgba(87, 215, 255, .07); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; }
+  </style>
+</head>
+<body>
+  <div class="backdrop" aria-hidden="true"><span class="glow glow-a"></span><span class="glow glow-b"></span><span class="veil"></span></div>
+  <main class="doc">
+    <h1>WHISPER<span class="brand-sep">·</span>ECHO — API marché premium</h1>
+    <p>Écho flash sonar, brouillard discret, notifications Hermes / Cline / GPS / Telegram. Spécification machine : <a href="/openapi.json">/openapi.json</a>.</p>
+
+    <h2>Démarrage</h2>
+    <div class="card">
+      <pre>WHISPER_ADMIN_KEY="wadm_…" node src/cli.mjs
+# puis émettre une clé :
+curl -sS -X POST http://127.0.0.1:8788/v1/admin/keys \
+  -H "Authorization: Bearer $WHISPER_ADMIN_KEY" -H 'content-type: application/json' \
+  -d '{"name":"hermes","plan":"pro"}'</pre>
+      <p>Le serveur écrit une clé admin dans <code>data/admin.key</code> si <code>WHISPER_ADMIN_KEY</code> n’est pas fourni. Port par défaut : <span class="kbd">8788</span>, boucle locale seulement.</p>
+    </div>
+
+    <h2>Endpoints</h2>
+    <table>
+      <tr><th>Méthode</th><th>Route</th><th>Rôle</th></tr>
+      <tr><td>GET</td><td><code>/health</code> · <code>/ready</code> · <code>/openapi.json</code></td><td>Public</td></tr>
+      <tr><td>GET</td><td><code>/v1/plans</code></td><td>Catalogue marché des plans</td></tr>
+      <tr><td>POST / GET</td><td><code>/v1/notifications</code></td><td>Créer (idempotence via <code>Idempotency-Key</code>) / lister</td></tr>
+      <tr><td>GET / PATCH / DELETE</td><td><code>/v1/notifications/&lt;id&gt;</code></td><td>Détail · lu/rejet · rejet doux</td></tr>
+      <tr><td>POST</td><td><code>/v1/notifications/read-all</code></td><td>Tout marquer lu</td></tr>
+      <tr><td>POST</td><td><code>/v1/stream/ticket</code> → <code>GET /v1/stream?ticket=…</code></td><td>SSE temps réel (ticket à usage unique, 60 s)</td></tr>
+      <tr><td>POST</td><td><code>/v1/ingest/:adapter</code></td><td>Modules : <code>hermes</code>, <code>cline</code>, <code>gps</code>, <code>telegram</code></td></tr>
+      <tr><td>POST</td><td><code>/v1/chat</code></td><td>Chatbot façon Telegram (<code>/help</code>, <code>/list</code>, <code>/read</code>, <code>/echo</code>)</td></tr>
+      <tr><td>GET / POST / DELETE</td><td><code>/v1/webhooks</code></td><td>Webhooks signés HMAC (plan Pro+)</td></tr>
+      <tr><td>POST</td><td><code>/v1/hooks/telegram</code></td><td>Webhook Bot API (secret header vérifié)</td></tr>
+      <tr><td>GET / POST</td><td><code>/v1/admin/keys</code> · .../revoke · .../plan</td><td>Clé admin : émettre, révoquer, changer de plan</td></tr>
+    </table>
+
+    <h2>Exemples</h2>
+    <div class="card">
+      <pre># Créer un écho (Hermes)
+curl -sS -X POST http://127.0.0.1:8788/v1/notifications \
+  -H "Authorization: Bearer $WHISPER_KEY" -H 'content-type: application/json' \
+  -H 'Idempotency-Key: audit-crons-14' \
+  -d '{"title":"Audit terminé","body":"45 règles intactes.","source":"hermes","level":"success"}'
+
+# Ingest GPS
+curl -sS -X POST http://127.0.0.1:8788/v1/ingest/gps \
+  -H "Authorization: Bearer $WHISPER_KEY" -H 'content-type: application/json' \
+  -d '{"lat":46.9063,"lon":-70.906,"event":"arrival","label":"Bureau"}'
+
+# Chat
+curl -sS -X POST http://127.0.0.1:8788/v1/chat \
+  -H "Authorization: Bearer $WHISPER_KEY" -H 'content-type: application/json' \
+  -d '{"message":"/echo Bonjour"}'</pre>
+    </div>
+
+    <h2>Plans & en-têtes</h2>
+    <p>Le catalogue <code>/v1/plans</code> porte les quotas mensuels, la limite par minute, la rétention, les fonctionnalités et le prix indicatif (CAD). Chaque réponse authentifiée expose <span class="kbd">X-RateLimit-Limit</span>, <span class="kbd">X-RateLimit-Remaining</span>, <span class="kbd">X-Quota-Limit</span>, <span class="kbd">X-Quota-Remaining</span>, <span class="kbd">X-Quota-Reset</span>. Quota dépassé : <code>402 quota_exceeded</code> ; débit : <code>429 rate_limited</code> avec <code>Retry-After</code>.</p>
+
+    <h2>Signature des webhooks</h2>
+    <div class="card">
+      <p>En-tête <code>X-Whisper-Signature: t=&lt;epoch&gt;,v1=&lt;hex&gt;</code> ; <code>v1 = HMAC-SHA256(secret, t + "." + rawBody)</code>. Comparer en temps constant, tolérance 300 s. Événements : <code>notification.created</code>, <code>notification.read</code>, <code>notification.dismissed</code>.</p>
+    </div>
+
+    <h2>Design</h2>
+    <p>Le sonar bleu néon (anneaux concentriques) part du coin inférieur droit ; le bouton néon discret n’apparaît qu’après le flash ; le panneau de verre ne s’ouvre qu’au clic. Mouvement réduit respecté (<code>prefers-reduced-motion</code>).</p>
+  </main>
+</body>
+</html>

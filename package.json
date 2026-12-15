@@ -1,0 +1,34 @@
+{
+  "name": "whisper-echo",
+  "version": "1.0.0",
+  "private": false,
+  "type": "module",
+  "description": "WHISPER-ECHO — écho flash et brouillard discret pour notifications Hermes, Cline, GPS et plus. API marché premium, modules FORGE AWEN, zéro dépendance.",
+  "license": "MIT",
+  "author": "Kevin Thibault — Libellule ECO",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "start": "node src/cli.mjs",
+    "test": "node --test test/*.test.mjs",
+    "check": "node scripts/check.mjs",
+    "sample": "node scripts/build_sample.mjs",
+    "seed": "node scripts/seed_demo.mjs"
+  },
+  "exports": {
+    ".": "./src/core.mjs",
+    "./server": "./src/server.mjs"
+  },
+  "keywords": [
+    "notifications",
+    "whisper",
+    "echo",
+    "awen",
+    "forge",
+    "hermes",
+    "telegram",
+    "business-api",
+    "premium-api"
+  ]
+}

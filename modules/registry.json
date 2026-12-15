@@ -1,0 +1,12 @@
+{
+  "schema": "forge-awen.modules.v1",
+  "forge": "AWEN",
+  "description": "Modules WHISPER-ECHO — adaptateurs d'ingestion et chatbot façon Telegram. Chaque module vit dans son dossier avec module.json.",
+  "modules": [
+    { "id": "adapter-hermes", "path": "adapters/hermes" },
+    { "id": "adapter-cline", "path": "adapters/cline" },
+    { "id": "adapter-gps", "path": "adapters/gps" },
+    { "id": "adapter-telegram", "path": "adapters/telegram" },
+    { "id": "chatbot-telegram-style", "path": "chatbot" }
+  ]
+}

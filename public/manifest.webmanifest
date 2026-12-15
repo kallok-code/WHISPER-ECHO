@@ -1,0 +1,12 @@
+{
+  "name": "WHISPER-ECHO",
+  "short_name": "WHISPER",
+  "description": "Écho flash sonar et brouillard discret pour notifications.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#04090f",
+  "theme_color": "#050b12",
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

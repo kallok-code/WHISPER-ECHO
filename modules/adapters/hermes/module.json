@@ -1,0 +1,8 @@
+{
+  "name": "hermes",
+  "version": "1.0.0",
+  "kind": "adapter",
+  "description": "Transforme un écho Hermes (titre, message, niveau, liens, données) en notification WHISPER-ECHO.",
+  "entry": "adapter.mjs",
+  "capabilities": ["ingest:hermes"]
+}

@@ -1,0 +1,101 @@
+{
+  "schema": "whisper.market.plans.v1",
+  "market": {
+    "name": "WHISPER-ECHO Market API",
+    "currency": "CAD",
+    "billing": "monthly_manual",
+    "checkout": "contact",
+    "grade": "business-premium",
+    "version": "2026-12-15"
+  },
+  "plans": {
+    "free": {
+      "rank": 0,
+      "label": "Découverte",
+      "price_cad_month": 0,
+      "quota_month": 200,
+      "rate_per_minute": 30,
+      "retention_days": 7,
+      "max_tags": 5,
+      "sla": "best_effort",
+      "features": {
+        "webhooks": false,
+        "stream": true,
+        "chat": true,
+        "ingest": true,
+        "priority": false
+      },
+      "highlights": [
+        "200 échos par mois",
+        "SSE + écho flash",
+        "Modules d'ingestion inclus"
+      ]
+    },
+    "pro": {
+      "rank": 1,
+      "label": "Pro",
+      "price_cad_month": 12,
+      "quota_month": 5000,
+      "rate_per_minute": 120,
+      "retention_days": 30,
+      "max_tags": 10,
+      "sla": "99.5",
+      "features": {
+        "webhooks": true,
+        "stream": true,
+        "chat": true,
+        "ingest": true,
+        "priority": false
+      },
+      "highlights": [
+        "5 000 échos par mois",
+        "Webhooks signés HMAC",
+        "Rétention 30 jours"
+      ]
+    },
+    "business": {
+      "rank": 2,
+      "label": "Business",
+      "price_cad_month": 49,
+      "quota_month": 50000,
+      "rate_per_minute": 600,
+      "retention_days": 90,
+      "max_tags": 20,
+      "sla": "99.9",
+      "features": {
+        "webhooks": true,
+        "stream": true,
+        "chat": true,
+        "ingest": true,
+        "priority": true
+      },
+      "highlights": [
+        "50 000 échos par mois",
+        "Priorité et 90 jours de rétention",
+        "SLA 99,9 %"
+      ]
+    },
+    "premium": {
+      "rank": 3,
+      "label": "Premium",
+      "price_cad_month": 149,
+      "quota_month": 500000,
+      "rate_per_minute": 3000,
+      "retention_days": 365,
+      "max_tags": 50,
+      "sla": "99.95",
+      "features": {
+        "webhooks": true,
+        "stream": true,
+        "chat": true,
+        "ingest": true,
+        "priority": true
+      },
+      "highlights": [
+        "500 000 échos par mois",
+        "Rétention 365 jours",
+        "SLA 99,95 % et priorité"
+      ]
+    }
+  }
+}

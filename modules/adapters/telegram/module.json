@@ -1,0 +1,8 @@
+{
+  "name": "telegram",
+  "version": "1.0.0",
+  "kind": "adapter",
+  "description": "Assimilation Telegram Bot API : normalise un Update (message, edited_message, channel_post, callback_query) et envoie un message via sendMessage (token serveur).",
+  "entry": "adapter.mjs",
+  "capabilities": ["ingest:telegram", "telegram:sendMessage"]
+}
