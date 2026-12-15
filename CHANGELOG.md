@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.1 — 2026-12-15
+
+**Onglets WHISPER — premium glass 60 % sans fond** (Kevin).
+
+- `.panel-tabs` : fond transparent (sans fond), padding 8/12, gap 6 px.
+- `.tab` : pilule `border-radius: 999px`, bordure transparente, fond transparent ; survol `rgba(20,47,66,.35)`.
+- `.tab.is-active` : verre **rgba(20,47,66,.60)** + `backdrop-filter: blur(18px) saturate(160%)` + liseré
+  `rgba(165,232,255,.30)` + reflet interne ; l'ancien trait néon sous l'onglet est retiré.
+- « Tout lu » (`.panel-tabs .link-btn`) : même verre 60 % + blur.
+- Échantillon régénéré, 18 tests + check PASS.
 ## 1.1.0 — 2026-12-15
 
 **GÉOMÉTRIE** (icônes réduites, mise en page resserrée) + **JOYAUX AWEN PRIMAL** (XP du popup).

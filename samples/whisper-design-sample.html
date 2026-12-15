@@ -291,22 +291,28 @@ body.overlay .backdrop { display: none; }
 .icon-btn:hover { background: rgba(120, 210, 255, .08); border-color: var(--line); color: var(--ink); }
 
 .panel-tabs {
-  display: flex; align-items: center; gap: 4px; padding: 0 14px 0 14px;
+  display: flex; align-items: center; gap: 6px; padding: 8px 12px 8px 12px;
   border-bottom: 1px solid rgba(150, 224, 255, .10);
+  background: transparent;
 }
+/* PREMIUM GLASS 60 % SANS FOND (15/12, Kevin) : l'onglet actif est un verre translucide
+   rgba(...,.60) + blur ; les inactifs restent sans fond (transparent, bordure au survol). */
 .tab {
-  appearance: none; border: 0; background: transparent; cursor: pointer;
-  padding: 9px 10px 11px; font-size: 12.5px; font-weight: 560; letter-spacing: .01em;
-  color: var(--muted); position: relative; border-radius: 10px 10px 0 0;
-  transition: color .2s ease;
+  appearance: none; border: 1px solid transparent; background: transparent; cursor: pointer;
+  padding: 6px 12px; font-size: 12.5px; font-weight: 560; letter-spacing: .01em;
+  color: var(--muted); position: relative; border-radius: 999px; white-space: nowrap;
+  transition: color .2s ease, background .2s ease, border-color .2s ease, box-shadow .2s ease;
 }
-.tab:hover { color: var(--ink-soft); }
-.tab.is-active { color: var(--ink); }
-.tab.is-active::after {
-  content: ""; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 2px; border-radius: 2px;
-  background: linear-gradient(90deg, rgba(87, 215, 255, .25), var(--neon), rgba(87, 215, 255, .25));
-  box-shadow: 0 0 12px rgba(87, 215, 255, .65);
+.tab:hover { color: var(--ink-soft); background: rgba(20, 47, 66, .35); }
+.tab.is-active {
+  color: var(--ink);
+  background: rgba(20, 47, 66, .60);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+  border-color: rgba(165, 232, 255, .30);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 0 18px rgba(87, 215, 255, .16);
 }
+.tab.is-active::after { display: none; }
 .tab-spacer { flex: 1; }
 .link-btn {
   appearance: none; border: 0; background: transparent; padding: 4px 2px; cursor: pointer;
@@ -316,7 +322,9 @@ body.overlay .backdrop { display: none; }
 .panel-tabs .link-btn {
   border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px;
   font-size: 10.5px; letter-spacing: .02em; color: var(--ink-soft);
-  background: rgba(7, 20, 31, .35);
+  background: rgba(20, 47, 66, .60);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
 }
 .panel-tabs .link-btn:hover { border-color: var(--line-strong); color: var(--ink); }
 .back-btn { border: 0 !important; padding: 4px 2px !important; background: transparent !important; border-radius: 6px !important; color: var(--muted) !important; font-size: 12px !important; }

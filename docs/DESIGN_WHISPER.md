@@ -19,6 +19,14 @@ Le design sert le **silence visuel** : l'écran de travail reste calme, l'écho 
 
 **Invariant clé** : aucun chemin de code n'ouvre le panneau sans clic. Le sonar et le beacon n'ouvrent rien.
 
+## Onglets — premium glass 60 % sans fond (1.1.1)
+
+- Barre d'onglets sans fond (transparent), padding 8/12, gap 6 px.
+- Onglet inactif : transparent, pilule `999px`, bordure transparente ; survol `rgba(20,47,66,.35)`.
+- Onglet actif : verre `rgba(20,47,66,.60)` + `backdrop-filter: blur(18px) saturate(160%)`,
+  liseré `rgba(165,232,255,.30)`, reflet interne `rgba(255,255,255,.08)`, halo `rgba(87,215,255,.16)`.
+- « Tout lu » : même verre 60 % + blur. L'ancien trait néon sous l'onglet actif est retiré.
+
 ## Palette et verre
 
 | Jeton | Valeur | Usage |
