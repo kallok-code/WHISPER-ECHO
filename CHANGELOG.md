@@ -1,6 +1,47 @@
-# Changelog
+# Journal des versions
 
-## 1.2.0 — 2026-12-15
+## 1.2.0-rc.5 — préversion locale pour Windows
+
+- Connexion Hermes [facultative et réversible](docs/QUOTIDIEN.md) pour suivre les phases d’un tour sans transmettre le texte de la conversation.
+- Réutilisation des requêtes SQLite préparées sur une même connexion, avec une taille de cache limitée. Chaque exécution relit les données.
+- `npm run seed` réserve un dossier temporaire distinct. Les clés de test restent dans un fichier privé. La [fenêtre facultative](modules/popup-awen-echo/README.md) requiert des identifiants explicites pour le suivi historique. La boucle vocale garde le son en mémoire et la transcription devient facultative.
+- [Démarrage depuis les sources](README.md#ouvrir-une-boîte-locale-sous-windows), démo autonome et vérifications du pilote.
+
+**Depuis 1.1.2**, suivre la [procédure de migration](README.md#passer-de-112-à-cette-préversion) avant le premier démarrage sur les données existantes. Les points sensibles sont la purge des messages expirés, les droits de lecture, la rotation des clés et le refus par défaut des webhooks sortants.
+
+## 1.2.0-rc.4 — pilote portable du 15 décembre 2026
+
+- Ouverture et retrait d’un pilote privé, jumelage à usage unique et rotation du secret après redémarrage. L’API standard reste indépendante.
+- La consultation des compteurs mensuels exige maintenant `notify:read`, y compris dans les en-têtes et les erreurs de quota. L’envoi seul demeure possible.
+- Rotation d’une clé sur la même boîte, journal HTTP optionnel expurgé, migration SQLite et restauration en quarantaine.
+- Reprise optionnelle de l’observateur Hermes après interruption. Banc de charge borné et scénario du pilote dans Chrome.
+
+## 1.2.0-rc.3 — candidat local du 15 décembre 2026
+
+- Autorisations centralisées par méthode et par route. Le cœur relit les droits et le forfait dans la transaction avant de créer une notification. Un rejeu sans droit de lecture renvoie uniquement l’identifiant.
+- Vérification des tickets au moment de leur utilisation. Journal SQLite des créations, changements de plan et révocations associé à la requête.
+- Limitation du récepteur Telegram par adresse de connexion, par instance et par clé.
+- **Changement à préparer avant migration** — les webhooks sont bloqués par défaut. Configurer les [destinations HTTPS exactes](docs/OPERATIONS.md#destinations-des-webhooks). Les échecs définitifs restent consultables localement jusqu’à leur suppression ou à l’expiration de la notification.
+- Essais des autorisations, de processus SQLite concurrents, de la reprise des échecs et de la rétention. Les compteurs de débit et les abonnements en mémoire limitent toujours le service à une seule instance.
+
+## 1.2.0-rc.2 — version candidate du 15 décembre 2026
+
+- Clé applicative conservée en mémoire dans la page. La déconnexion ferme le flux, invalide les réponses tardives et vide les vues. L’illustration XP apparaît uniquement en démo.
+- File SQLite des webhooks enregistrée avec la mutation. Nombre de tentatives limité, même identifiant de livraison au nouvel essai et reprise des éléments admissibles après redémarrage.
+- Vérification de l’expiration à la lecture, à la modification et au rejeu. Nettoyage au démarrage, périodique et après une série de créations.
+- Extension Hermes facultative pour les phases d’un tour, avec identifiant pseudonyme. Le pont peut distinguer les tâches et signaler une information périmée.
+- Ajout du banc de plans et de restauration `scripts/qa-market.mjs` et des essais hors réseau `scripts/qa-hooks.py`. Voir [les limites de qualification](docs/QUALITY.md).
+
+## 1.2.0-rc.1 — candidat local du 15 décembre 2026
+
+- Réconciliation des pages de notifications après retour du flux, avec mise en mémoire des événements en vol et reprise après échec temporaire de ticket.
+- Panneau en verre, icônes compactes, géométrie mobile, focus et clavier. Démo explicite hors réseau avec réinitialisation et commande de lecture.
+- Contrat OpenAPI aligné sur les statuts observés, erreurs de validation et liste dynamique des adaptateurs.
+- Portées contrôlées par opération, affichage en lecture seule, fermeture des flux et retrait des tickets de la clé révoquée dans le processus courant.
+- Pont optionnel vers le fichier local du popup Windows. La voix et le microphone restent indépendants et désactivés dans le banc.
+- Essai facultatif dans Chrome avec Puppeteer fourni par le banc. Aucun paquet externe supplémentaire requis en exécution normale.
+
+## 1.2.0-rc.6 — ÉCHELLES AWEN (Kevin, 15 décembre 2026)
 
 **ÉCHELLES AWEN** — la progression suit la table de Kevin : ÉCHO LV 1–10 · PRIMAL LV 11–25 · AWEN LV 26–50 · TITANE-INFINITY LV 51–∞.
 
@@ -8,58 +49,24 @@
 - Table XP : ÉCHO 0 + n×80 · PRIMAL 800 + n×100 · AWEN 2300 + n×200 · TITANE-INFINITY 7300 + n×400.
 - Joyaux historiques 1–9 conservés (Éclat → Joyau AWEN PRIMAL) ; niveau ≥ 10 → joyau de l'échelle.
 - Texte popup : `Niv.14 🦋 Primal · PRIMAL · 1165/1200 XP` (1165 XP = LV 14, situé par Kevin « env lv 14+ »).
-- `docs/JOYAUX_AWEN_PRIMAL.md` réécrit ; `public/xp.json` à jour ; 20 tests `node --test` + `npm run check` = PASS.
+- `docs/JOYAUX_AWEN_PRIMAL.md` réécrit ; 20 tests `node --test` + `npm run check` = PASS.
+- Fusionné par-dessus 1.2.0-rc.5 (le pilote local et `xp.json` neutre de rc.5 sont conservés tels quels).
 
 ## 1.1.2 — 2026-12-15
 
-**Progression XP dans la bulle WHISPER** (la bulle flottante affiche son anneau).
+- Anneau de progression XP alimenté par `/xp.json` dans la bulle flottante. Cette fonction est ensuite réservée à la démonstration.
 
-- `public/xp.json` (pct, niveau, joyau, xp_texte) servi par le serveur (`/xp.json`).
-- `.whisper-tab::before` : anneau conique `conic-gradient` piloté par `--xp` (0-100), couronne de 2,5 px.
-- `whisper.js` : `chargerXp()` lit `/xp.json` au boot, pose `--xp` et met le `title` (Niv + XP).
-- Tests 18/18, check PASS, échantillon régénéré.
 ## 1.1.1 — 2026-12-15
 
-**Onglets WHISPER — premium glass 60 % sans fond** (Kevin).
+- Onglets translucides, survol et état actif du panneau. Harmonisation de la commande « Tout lu ».
 
-- `.panel-tabs` : fond transparent (sans fond), padding 8/12, gap 6 px.
-- `.tab` : pilule `border-radius: 999px`, bordure transparente, fond transparent ; survol `rgba(20,47,66,.35)`.
-- `.tab.is-active` : verre **rgba(20,47,66,.60)** + `backdrop-filter: blur(18px) saturate(160%)` + liseré
-  `rgba(165,232,255,.30)` + reflet interne ; l'ancien trait néon sous l'onglet est retiré.
-- « Tout lu » (`.panel-tabs .link-btn`) : même verre 60 % + blur.
-- Échantillon régénéré, 18 tests + check PASS.
 ## 1.1.0 — 2026-12-15
 
-**GÉOMÉTRIE** (icônes réduites, mise en page resserrée) + **JOYAUX AWEN PRIMAL** (XP du popup).
-
-### Ajouté
-- Module FORGE AWEN `joyaux-awen-primal` (kind `surface`) : 9 paliers-joyaux (Éclat → Joyau AWEN PRIMAL), `xpDeLEtat`, `palierDe`, `resumeXp` — pur, sans dépendance. 4 tests (`test/joyaux.test.mjs`).
-- Popup `awen_lock_progress.py` : ligne XP optionnelle (`"xp_texte"` dans le JSON d'état, couleur or).
-- `docs/JOYAUX_AWEN_PRIMAL.md`.
-
-### GÉOMÉTRIE (whisper.css + index.html)
-- Onglet flottant 58 → 46 px ; orbe 44 → 36 px ; SVG 34 → 24 px ; badge 20 → 16 px (texte 9,5 px).
-- Beacon 30 → 26 px, cœur 9 → 7 px, compteur 10,5 px ; position bottom 96 → 78 px, right 38 → 32 px.
-- Anneaux du sonar 58 → 46 px (lavasse recentrée à 49 px du coin).
-- Panneau : 404 → 392 px de large, bottom 98 → 78 px, max-height 640 px (104 px de marge), origine d'animation sur le centre de l'onglet (`calc(100% - 49px)`).
-- `.icon-btn` 30 → 26 px, croix 16 → 12 px ; `.empty-orb` 54 → 42 px ; mobile bottom 88 → 70 px.
-- Registre : 6 modules attendus (check + test).
-- 18 tests `node --test` + `npm run check` = PASS ; échantillon `samples/whisper-design-sample.html` régénéré.
+- Panneau compact, icônes et indicateur de non-lus ajustés pour les petits écrans.
+- Module `joyaux-awen-primal` et ligne de progression facultative dans la fenêtre Windows.
 
 ## 1.0.0 — 2026-12-15
 
-Première version indépendante de WHISPER-ECHO (front de notifications + API marché premium).
-
-### Ajouté
-- Interface « écho discret » : flash sonar bleu néon (3 anneaux + lavasse), bouton néon discret après le flash, panneau de verre ouvert uniquement au clic, détails, lu/rejet, onglet Chat façon Telegram.
-- Serveur Node 24 sans dépendance : HTTP, SQLite WAL, SSE par tickets, webhooks HMAC, quotas/plans, idempotence, quotas marché.
-- API `/v1` : notifications, stream, stats, usage, plans, ingest, chat, webhooks, hook Telegram, admin des clés/plans.
-- Modules FORGE AWEN : adaptateurs `hermes`, `cline`, `gps`, `telegram` + chatbot `telegram-chatbot`.
-- Échantillon design autonome + 5 captures 1440×900.
-- 14 tests intégrés, `npm run check`, CI GitHub Actions.
-- Documentation : API, architecture, design, marché premium, assimilation Telegram, modules, exploitation, qualité, sécurité.
-
-### Décisions
-- Aucune dépendance npm ; SQLite natif Node.
-- Zéro paiement réel (facturation manuelle, upgrade par admin).
-- Le design final reste soumis à validation humaine (échantillon fourni).
+- Première version indépendante du panneau, de la boîte et du chat.
+- API locale avec SQLite, tickets de flux, quotas, webhooks signés et adaptateurs Hermes, Cline, GPS et Telegram.
+- Démo autonome, documentation et automatisation des contrôles du dépôt.

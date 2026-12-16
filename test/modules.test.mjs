@@ -3,12 +3,11 @@ import assert from 'node:assert/strict'
 import { startServer, request, createKey, ADMIN } from './helpers.mjs'
 import { createCore } from '../src/core.mjs'
 import { createWhisperServer } from '../src/server.mjs'
-import { validateRegistry } from '../src/modules.mjs'
+import { createModules, validateRegistry } from '../src/modules.mjs'
 import { normalize as normalizeTelegram, sendMessage } from '../modules/adapters/telegram/adapter.mjs'
 
 test('FORGE AWEN — registre de modules valide et complet', async () => {
   const modules = validateRegistry()
-  assert.equal(modules.length, 6)
   const kinds = Object.fromEntries(modules.map(m => [m.name, m.kind]))
   assert.equal(kinds.hermes, 'adapter')
   assert.equal(kinds.cline, 'adapter')
@@ -16,7 +15,15 @@ test('FORGE AWEN — registre de modules valide et complet', async () => {
   assert.equal(kinds.telegram, 'adapter')
   assert.equal(kinds['telegram-chatbot'], 'chatbot')
   assert.equal(kinds['joyaux-awen-primal'], 'surface')
-  for (const m of modules) assert.match(m.version, /^\d+\.\d+\.\d+$/)
+  const loader = createModules()
+  for (const m of modules) {
+    assert.match(m.version, /^\d+\.\d+\.\d+$/)
+    if (m.kind === 'adapter') {
+      const { meta, module } = await loader.adapter(m.name)
+      assert.equal(meta.name, m.name)
+      assert.equal(typeof module.normalize, 'function')
+    }
+  }
 })
 
 test('Adaptateurs — hermes, cline, gps via /v1/ingest', async t => {

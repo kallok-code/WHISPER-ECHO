@@ -5,14 +5,29 @@ on:
     branches: [ main ]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   check:
-    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Observateurs Hermes hors connexion
+        run: python -B scripts/qa-hooks.py
+      - name: Confidentialité de la voix et des sessions hors connexion
+        run: python -B test/popup_privacy.py
       - name: Tests
         run: npm test
       - name: Vérification statique
@@ -21,3 +36,27 @@ jobs:
         run: |
           npm run sample
           git diff --exit-code -- samples/whisper-design-sample.html
+
+  browser:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Valider le pilote puis la démo dans Chrome
+        shell: pwsh
+        run: |
+          $qa = Join-Path $env:RUNNER_TEMP 'whisper-browser'
+          $env:WHISPER_QA_BROWSER = Join-Path $env:ProgramFiles 'Google\Chrome\Application\chrome.exe'
+          if (!(Test-Path $env:WHISPER_QA_BROWSER)) { throw 'Chrome requis sur le banc' }
+          npm install --prefix "$qa" --ignore-scripts --no-save --no-audit --no-fund puppeteer@25.19.0
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $env:NODE_PATH = Join-Path $qa 'node_modules'
+          node scripts/qa-pilot-browser.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/qa-browser.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

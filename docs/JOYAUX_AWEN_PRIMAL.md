@@ -1,10 +1,13 @@
-# JOYAUX AWEN PRIMAL — échelles et progression XP du popup WHISPER-ECHO
+# JOYAUX AWEN PRIMAL — échelles et progression XP du popup WHISPER-ECHO · 1.2.0-rc.6
 
 Module FORGE AWEN `joyaux-awen-primal` (kind `surface`, entrée `joyaux.mjs`).
 Il transforme un état de progression (pourcentage + étapes) en **XP**, **niveau**, **échelle** et **joyau** ;
 aucune dépendance, aucun réseau, aucune date — seul l'XP acquis compte.
 
+Dans l’interface web, les 350 XP du palier Cristal illustrent uniquement la démo. La page connectée au serveur standard ou au [pilote local](PILOTE.md) ne charge aucune donnée XP. L’observateur Hermes ne calcule ni score ni pourcentage.
+
 ## Échelles (Kevin, 2026-12-15)
+
 
 | Échelle | Niveaux | Titre | Départ XP | Pas | Joyau de l'échelle |
 | --- | --- | --- | ---: | ---: | --- |
@@ -75,4 +78,4 @@ Le champ est ignoré s'il est absent : le popup reste compatible avec les états
 
 `npm test` exécute `test/joyaux.test.mjs` (4 échelles continues, bornes exactes de `xpDeNiveau`,
 `niveauDe` sur toute la table, joyaux 1–9 puis joyau d'échelle, texte du popup).
-`npm run check` valide le registre (6 modules).
+`npm run check` valide le registre des modules.

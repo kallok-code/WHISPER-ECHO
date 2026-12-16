@@ -2,19 +2,25 @@
 <html lang="fr-CA">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="theme-color" content="#050b12">
   <meta name="description" content="WHISPER-ECHO — écho flash sonar et brouillard discret. Notifications Hermes, Cline, GPS et plus.">
   <title>WHISPER-ECHO — écho discret</title>
   <style>
 /* WHISPER-ECHO — design system : brouillard de verre, sonar bleu néon, silence visuel. */
 :root {
+  color-scheme: dark;
+  --edge: 26px;
+  --right: max(var(--edge), env(safe-area-inset-right, 0px));
+  --bottom: max(var(--edge), env(safe-area-inset-bottom, 0px));
+  --panel-bottom: calc(var(--bottom) + 56px);
+  --viewport: 100vh;
   --bg-0: #03070c;
   --bg-1: #06111b;
   --ink: #eaf6fb;
   --ink-soft: #d2e5ef;
-  --muted: #a3bdd0;
-  --muted-2: #86a3b9;
+  --muted: #c1d7e6;
+  --muted-2: #aec9db;
   --neon: #57d7ff;
   --neon-2: #9beeff;
   --neon-deep: #1b8fd0;
@@ -32,7 +38,8 @@
   --radius-card: 16px;
 }
 
-* { box-sizing: border-box; }
+@supports (height: 100dvh) { :root { --viewport: 100dvh; } }
+*, *::before, *::after { box-sizing: border-box; }
 html, body { height: 100%; }
 body {
   margin: 0;
@@ -80,14 +87,21 @@ button { font: inherit; color: inherit; }
   mask-image: radial-gradient(90% 90% at 78% 82%, #000 0%, transparent 72%);
 }
 body.overlay { background: transparent; }
-body.overlay .backdrop { display: none; }
+body.overlay .backdrop, body.overlay .brand { display: none; }
+/* Repère discret du point d’émission, sous le panneau. */
+.backdrop::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-radial-gradient(circle at calc(100% - var(--right) - 23px) calc(100% - var(--bottom) - 23px),
+    transparent 0 91px, rgba(147,224,255,.06) 92px, transparent 93px 116px);
+  mask-image: radial-gradient(ellipse 75% 95% at 95% 90%, #000, transparent);
+}
 
 /* ----------------------------------------------------------------- brand */
 .brand {
   position: fixed; top: 26px; left: 30px; z-index: 10;
   display: flex; align-items: center; gap: 10px;
   font-size: 12px; letter-spacing: .22em; text-transform: uppercase;
-  color: rgba(214, 237, 249, .66);
+  color: var(--ink-soft);
   user-select: none; pointer-events: none;
 }
 .brand-mark {
@@ -116,7 +130,7 @@ body.overlay .backdrop { display: none; }
 .sonar[data-level="critical"] { --flash-rgb: 255, 122, 138; }
 
 .sonar .ring {
-  position: absolute; right: 26px; bottom: 26px; width: 46px; height: 46px;
+  position: absolute; right: var(--right); bottom: var(--bottom); width: 46px; height: 46px;
   border-radius: 50%; opacity: 0;
   border: 2px solid rgba(var(--flash-rgb), .78);
   box-shadow: 0 0 34px rgba(var(--flash-rgb), .42), inset 0 0 18px rgba(var(--flash-rgb), .22);
@@ -132,7 +146,7 @@ body.overlay .backdrop { display: none; }
 .sonar .screen-wash {
   position: absolute; inset: 0; opacity: 0;
   background:
-    radial-gradient(58% 58% at calc(100% - 49px) calc(100% - 49px),
+    radial-gradient(58% 58% at calc(100% - var(--right) - 23px) calc(100% - var(--bottom) - 23px),
       rgba(var(--flash-rgb), .42) 0%, rgba(var(--flash-rgb), .14) 36%, rgba(var(--flash-rgb), 0) 70%);
   mix-blend-mode: screen;
 }
@@ -163,17 +177,17 @@ body.overlay .backdrop { display: none; }
   box-shadow: var(--glass-rim), 0 18px 46px rgba(0, 0, 0, .5), 0 0 30px rgba(60, 186, 255, .12);
 }
 .whisper-tab {
-  position: fixed; right: 26px; bottom: 26px; z-index: 60;
+  position: fixed; right: var(--right); bottom: var(--bottom); z-index: 60;
   width: 46px; height: 46px; padding: 0; border-radius: 50%;
   display: grid; place-items: center; cursor: pointer;
   color: var(--neon-2);
-  opacity: .84;
+  opacity: .96;
   transition: transform .28s cubic-bezier(.2, .9, .3, 1), opacity .28s ease, box-shadow .28s ease, border-color .28s ease;
   -webkit-tap-highlight-color: transparent;
 }
 .whisper-tab { --xp: 0; }
-/* progression XP dans la bulle (15/12) : anneau conique cyan/or, masqué en couronne de 2,5 px */
-.whisper-tab::before {
+/* Anneau pédagogique, exclusivement dans la démo locale. */
+.whisper-tab[data-example]::before {
   content: ""; position: absolute; inset: -4px; border-radius: 50%;
   background: conic-gradient(from -90deg, var(--neon) calc(var(--xp) * 1%), rgba(87, 215, 255, .10) 0);
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
@@ -182,10 +196,16 @@ body.overlay .backdrop { display: none; }
 }
 .whisper-tab:hover { opacity: 1; transform: translateY(-2px); border-color: var(--line-strong); }
 .whisper-tab:active { transform: translateY(0) scale(.97); }
-.whisper-tab:focus-visible, .echo-beacon:focus-visible, .icon-btn:focus-visible,
-.tab:focus-visible, .btn:focus-visible, .link-btn:focus-visible, .notif-item:focus-visible {
-  outline: 2px solid var(--neon); outline-offset: 3px;
+/* Un double contour reste perceptible sur fond clair ou foncé. */
+:is(button, a, input, [tabindex]):focus-visible {
+  outline: 2px solid #c0f5ff; outline-offset: 2px;
+  box-shadow: 0 0 0 5px #03111e;
 }
+.whisper-tab[aria-expanded="true"] {
+  opacity: 1; border-color: var(--neon); background-color: #0c3045;
+}
+:where(button, a, input, [tabindex]) { scroll-margin: 8px; }
+button:disabled { cursor: default; color: var(--muted-2); }
 .tab-orb {
   width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%;
   background: radial-gradient(circle at 34% 28%, rgba(139, 236, 255, .28), rgba(24, 79, 110, .16) 48%, rgba(4, 12, 20, 0) 74%);
@@ -205,14 +225,14 @@ body.overlay .backdrop { display: none; }
 .tab-badge {
   position: absolute; top: -2px; right: -2px; min-width: 16px; height: 16px; padding: 0 4px;
   display: inline-grid; place-items: center; border-radius: 999px;
-  font-size: 9.5px; font-weight: 700; letter-spacing: 0;
+  font-size: 11px; font-weight: 700; letter-spacing: 0;
   color: #03202d; background: linear-gradient(180deg, #b9f2ff, #57d7ff);
   box-shadow: 0 0 16px rgba(87, 215, 255, .7), 0 2px 8px rgba(0, 0, 0, .4);
 }
 
 /* ---------------------------------------- discrete neon beacon (after flash) */
 .echo-beacon {
-  position: fixed; right: 32px; bottom: 78px; z-index: 65;
+  position: fixed; right: calc(var(--right) + 6px); bottom: var(--panel-bottom); z-index: 65;
   height: 26px; min-width: 30px; padding: 0 7px 0 8px;
   display: inline-flex; align-items: center; gap: 7px;
   border-radius: 999px; cursor: pointer;
@@ -236,7 +256,7 @@ body.overlay .backdrop { display: none; }
   animation: beacon-pulse 2.4s ease-in-out infinite;
 }
 .beacon-count {
-  font-size: 10.5px; font-weight: 650; letter-spacing: .02em; line-height: 1;
+  font-size: 12px; font-weight: 650; letter-spacing: .02em; line-height: 1;
   font-variant-numeric: tabular-nums;
 }
 @keyframes beacon-pulse {
@@ -246,13 +266,15 @@ body.overlay .backdrop { display: none; }
 
 /* ----------------------------------------------------------- glass panel */
 .whisper-panel {
-  position: fixed; right: 26px; bottom: 78px; z-index: 70;
+  position: fixed; right: var(--right); bottom: var(--panel-bottom); z-index: 70;
   width: min(392px, calc(100vw - 24px));
-  max-height: min(640px, calc(100vh - 104px));
+  height: min(590px, calc(var(--viewport) - var(--panel-bottom) - max(12px, env(safe-area-inset-top, 0px))));
+  isolation: isolate;
   display: flex; flex-direction: column;
   border-radius: var(--radius-panel);
   border: 1px solid rgba(165, 232, 255, .30);
-  background: linear-gradient(152deg, rgba(22, 53, 74, .64) 0%, rgba(9, 23, 36, .56) 48%, rgba(4, 11, 18, .66) 100%);
+  background: radial-gradient(ellipse at 0 0, rgba(73, 193, 247, .10), transparent 46%),
+    linear-gradient(152deg, rgba(10, 31, 47, .80), rgba(6, 19, 33, .70) 54%, rgba(4, 12, 21, .82));
   -webkit-backdrop-filter: blur(30px) saturate(175%);
   backdrop-filter: blur(30px) saturate(175%);
   box-shadow: var(--shadow-panel), var(--glass-rim);
@@ -266,17 +288,18 @@ body.overlay .backdrop { display: none; }
 }
 .whisper-panel::before {
   content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-  background: linear-gradient(180deg, rgba(255, 255, 255, .06), transparent 16%, transparent 84%, rgba(87, 215, 255, .04));
+  z-index: -1;
+  background: linear-gradient(155deg, rgba(226, 249, 255, .055), transparent 10%, transparent 86%, rgba(87, 215, 255, .045));
   mix-blend-mode: screen;
 }
 
 .panel-head {
   display: flex; align-items: center; justify-content: space-between;
-  padding: 16px 16px 12px 18px; gap: 10px;
+  padding: 10px 12px 4px 18px; gap: 8px; flex: none;
 }
-.panel-id { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.panel-id { display: flex; align-items: center; gap: 7px 9px; min-width: 0; flex-wrap: wrap; }
 .panel-id h1 {
-  margin: 0; font-size: 13px; font-weight: 680; letter-spacing: .16em; text-transform: uppercase;
+  margin: 0; font-size: 13px; font-weight: 710; letter-spacing: .12em; text-transform: uppercase;
   color: var(--ink); white-space: nowrap;
 }
 .live-dot {
@@ -286,13 +309,13 @@ body.overlay .backdrop { display: none; }
 .live-dot[data-state="on"] { background: var(--ok); box-shadow: 0 0 12px rgba(125, 255, 201, .8), 0 0 0 3px rgba(125, 255, 201, .12); }
 .live-dot[data-state="connecting"] { background: var(--warn); box-shadow: 0 0 10px rgba(255, 199, 107, .6); }
 .plan-chip {
-  font-size: 10px; letter-spacing: .12em; text-transform: uppercase;
+  font-size: 11px; letter-spacing: .05em; text-transform: uppercase;
   color: var(--muted); padding: 3px 8px; border-radius: 999px;
   border: 1px solid var(--line); background: rgba(8, 22, 34, .45);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 110px;
+  overflow-wrap: anywhere; max-width: 100%;
 }
 .icon-btn {
-  width: 26px; height: 26px; border-radius: 9px; border: 1px solid transparent;
+  width: 44px; height: 44px; border-radius: 50%; border: 1px solid transparent;
   background: transparent; color: var(--muted); cursor: pointer;
   display: grid; place-items: center; flex: none;
   transition: background .2s ease, color .2s ease, border-color .2s ease;
@@ -300,15 +323,16 @@ body.overlay .backdrop { display: none; }
 .icon-btn:hover { background: rgba(120, 210, 255, .08); border-color: var(--line); color: var(--ink); }
 
 .panel-tabs {
-  display: flex; align-items: center; gap: 6px; padding: 8px 12px 8px 12px;
+  display: flex; align-items: center; gap: 6px; padding: 8px 12px;
+  flex: none; justify-content: space-between; flex-wrap: wrap;
   border-bottom: 1px solid rgba(150, 224, 255, .10);
   background: transparent;
 }
-/* PREMIUM GLASS 60 % SANS FOND (15/12, Kevin) : l'onglet actif est un verre translucide
-   rgba(...,.60) + blur ; les inactifs restent sans fond (transparent, bordure au survol). */
+.panel-tabs [role="tablist"] { display: flex; gap: 6px; flex-wrap: wrap; }
+/* Verre à 60 % pour la sélection et l’action. Le support reste transparent. */
 .tab {
   appearance: none; border: 1px solid transparent; background: transparent; cursor: pointer;
-  padding: 6px 12px; font-size: 12.5px; font-weight: 560; letter-spacing: .01em;
+  min-height: 44px; padding: 6px 12px; font-size: 14px; font-weight: 580; letter-spacing: .01em;
   color: var(--muted); position: relative; border-radius: 999px; white-space: nowrap;
   transition: color .2s ease, background .2s ease, border-color .2s ease, box-shadow .2s ease;
 }
@@ -321,43 +345,55 @@ body.overlay .backdrop { display: none; }
   border-color: rgba(165, 232, 255, .30);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 0 18px rgba(87, 215, 255, .16);
 }
-.tab.is-active::after { display: none; }
-.tab-spacer { flex: 1; }
+.tab[aria-selected="true"] { font-weight: 730; color: #eafcff; }
+.tab[aria-selected="true"]::before {
+  content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 7px;
+  vertical-align: .16em; border-radius: 50%; background: var(--neon);
+  box-shadow: 0 0 10px rgba(87,215,255,.72);
+}
 .link-btn {
   appearance: none; border: 0; background: transparent; padding: 4px 2px; cursor: pointer;
-  font-size: 11.5px; color: var(--muted); border-radius: 6px; transition: color .2s ease;
+  font-size: 13px; color: var(--muted); border-radius: 6px; transition: color .2s ease;
 }
 .link-btn:hover { color: var(--neon-2); }
 .panel-tabs .link-btn {
   border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px;
-  font-size: 10.5px; letter-spacing: .02em; color: var(--ink-soft);
+  display: inline-flex; align-items: center; gap: 5px; min-height: 44px;
+  font-size: 13px; letter-spacing: .01em; color: var(--ink-soft); white-space: nowrap;
   background: rgba(20, 47, 66, .60);
   -webkit-backdrop-filter: blur(18px) saturate(160%);
   backdrop-filter: blur(18px) saturate(160%);
 }
 .panel-tabs .link-btn:hover { border-color: var(--line-strong); color: var(--ink); }
-.back-btn { border: 0 !important; padding: 4px 2px !important; background: transparent !important; border-radius: 6px !important; color: var(--muted) !important; font-size: 12px !important; }
+.back-btn { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; color: var(--neon-2); }
 
 .view { display: flex; flex-direction: column; min-height: 0; flex: 1; overflow: hidden; }
-.list-view, .detail-view { overflow-y: auto; padding: 10px 10px 6px; flex: 1; scrollbar-width: thin; scrollbar-color: rgba(120, 200, 230, .25) transparent; }
-.notif-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.list-view, .detail-view { overflow-y: auto; overscroll-behavior: contain; padding: 12px; flex: 1; scrollbar-width: thin; scrollbar-color: rgba(120, 200, 230, .25) transparent; }
+.notif-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .notif-item {
   width: 100%; text-align: left; appearance: none; cursor: pointer;
   border: 1px solid transparent; background: transparent; border-radius: 13px;
-  padding: 11px 11px 10px; display: grid; gap: 5px;
+  padding: 12px; display: grid; grid-template-columns: minmax(0,1fr); gap: 6px; overflow-wrap: anywhere;
   transition: background .18s ease, border-color .18s ease;
   color: inherit;
 }
 .notif-item:hover { background: rgba(105, 205, 255, .07); border-color: rgba(150, 224, 255, .10); }
-.notif-item.is-unread { background: linear-gradient(180deg, rgba(75, 190, 255, .075), rgba(75, 190, 255, .02)); }
+.notif-item.is-unread {
+  background: linear-gradient(110deg, rgba(53, 144, 197, .14), rgba(30, 115, 172, .04));
+  border-color: rgba(124, 204, 246, .24);
+}
+.notif-item.is-unread:hover { border-color: rgba(155,236,255,.56); }
+.notif-item[data-level="warning"] { --signal: var(--warn); }
+.notif-item[data-level="critical"] { --signal: var(--critical); }
+.notif-item[data-level="success"] { --signal: var(--ok); }
 .notif-item.is-unread .notif-title::before {
   content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 7px; border-radius: 50%;
-  background: var(--neon); box-shadow: 0 0 9px rgba(87, 215, 255, .9); vertical-align: 2px;
+  color: var(--signal,var(--neon)); background: currentColor; box-shadow: 0 0 9px currentColor; vertical-align: 2px;
 }
 .notif-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .source-chip {
   display: inline-flex; align-items: center; gap: 6px;
-  font-size: 10px; letter-spacing: .13em; text-transform: uppercase; font-weight: 620;
+  font-size: 11px; letter-spacing: .09em; text-transform: uppercase; font-weight: 650; min-width: 0; overflow-wrap: anywhere;
   padding: 3px 8px; border-radius: 999px;
   color: var(--neon-2); background: rgba(87, 215, 255, .08);
   border: 1px solid rgba(120, 220, 255, .16);
@@ -366,24 +402,19 @@ body.overlay .backdrop { display: none; }
   content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor;
   box-shadow: 0 0 8px currentColor;
 }
-.source-chip[data-source="claude"], .source-chip[data-source="cline"] { color: #a8bbff; background: rgba(144, 160, 255, .08); border-color: rgba(144, 160, 255, .18); }
+.source-chip[data-source="claude"], .source-chip[data-source="cline"] { color: #cbd6ff; background: rgba(144, 160, 255, .08); border-color: rgba(144, 160, 255, .18); }
 .source-chip[data-source="gps"] { color: var(--ok); background: rgba(125, 255, 201, .07); border-color: rgba(125, 255, 201, .18); }
 .source-chip[data-source="telegram"] { color: #96d8ff; }
-.source-chip[data-source="chat"] { color: #c7b3ff; background: rgba(190, 160, 255, .08); border-color: rgba(190, 160, 255, .18); }
-.notif-time, .muted { color: var(--muted-2); font-size: 11px; font-variant-numeric: tabular-nums; }
-.notif-title { font-size: 13.5px; font-weight: 590; color: var(--ink); line-height: 1.32; margin: 0; }
+.source-chip[data-source="chat"] { color: #deceff; background: rgba(190, 160, 255, .08); border-color: rgba(190, 160, 255, .18); }
+.notif-time, .muted { color: var(--muted-2); font-size: 13px; font-variant-numeric: tabular-nums; flex-shrink: 0; }
+.notif-title { font-size: 16px; font-weight: 630; color: var(--ink); line-height: 1.32; margin: 0; }
 .notif-preview {
-  font-size: 12px; color: var(--muted); line-height: 1.45; margin: 0;
+  font-size: 14px; color: var(--muted); line-height: 1.45; margin: 0;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
-.level-bar { width: 3px; border-radius: 3px; align-self: stretch; background: var(--neon); opacity: .55; }
-.notif-row { display: grid; grid-template-columns: 3px 1fr; gap: 10px; align-items: stretch; }
-.notif-item[data-level="warning"] .level-bar { background: var(--warn); }
-.notif-item[data-level="critical"] .level-bar { background: var(--critical); }
-.notif-item[data-level="success"] .level-bar { background: var(--ok); }
 
 .empty-state {
-  text-align: center; padding: 34px 20px 30px; color: var(--muted);
+  text-align: center; padding: clamp(16px, 8vh, 76px) 16px 20px; color: var(--muted);
 }
 .empty-orb { position: relative; width: 42px; height: 42px; margin: 0 auto 12px; }
 .empty-orb span {
@@ -401,28 +432,28 @@ body.overlay .backdrop { display: none; }
   0% { transform: scale(.3); opacity: .8; }
   100% { transform: scale(1.15); opacity: 0; }
 }
-.empty-title { margin: 0 0 6px; color: var(--ink-soft); font-size: 13px; font-weight: 560; }
+.empty-title { margin: 0 0 6px; color: var(--ink-soft); font-size: 16px; font-weight: 620; }
 .empty-state .muted { line-height: 1.6; }
 
 /* detail view */
-.back-btn { margin-bottom: 8px; font-size: 12px; }
-.detail-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
-.detail-view h2 { margin: 0 0 8px; font-size: 17px; line-height: 1.3; font-weight: 640; letter-spacing: -.01em; }
-.detail-body { margin: 0 0 12px; font-size: 13px; line-height: 1.62; color: var(--ink-soft); white-space: pre-wrap; overflow-wrap: anywhere; }
+.detail-view { padding: 6px 18px 16px; overflow-wrap: anywhere; }
+.detail-meta { margin-top: 7px; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.detail-view h2 { margin: 0 0 8px; font-size: 21px; line-height: 1.3; font-weight: 640; letter-spacing: -.01em; }
+.detail-body { margin: 0 0 12px; font-size: 15px; line-height: 1.55; color: var(--ink-soft); white-space: pre-wrap; overflow-wrap: anywhere; }
 .detail-data {
   margin: 0 0 14px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line);
-  background: rgba(4, 13, 21, .55); color: #b6d3e2; font-family: var(--mono); font-size: 11px;
+  background: rgba(4, 13, 21, .55); color: #b6d3e2; font-family: var(--mono); font-size: 13px;
   line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 150px; overflow: auto;
 }
 .detail-actions { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 4px; }
 
 .btn {
   appearance: none; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center;
-  gap: 6px; border-radius: 11px; padding: 8px 13px; font-size: 12px; font-weight: 590;
+  min-height: 44px; gap: 6px; border-radius: 12px; padding: 8px 13px; font-size: 14px; font-weight: 590;
   border: 1px solid transparent; transition: transform .15s ease, background .2s ease, border-color .2s ease, color .2s ease;
 }
 .btn:active { transform: scale(.97); }
-.btn.small { padding: 7px 11px; font-size: 11.5px; border-radius: 9px; }
+.btn.small { padding: 7px 13px; font-size: 14px; border-radius: 12px; }
 .btn.primary {
   color: #03212e; background: linear-gradient(180deg, #a9efff, #57d7ff);
   box-shadow: 0 6px 20px rgba(52, 170, 230, .28), inset 0 1px 0 rgba(255, 255, 255, .45);
@@ -434,10 +465,10 @@ body.overlay .backdrop { display: none; }
 .btn.subtle:hover { color: var(--ink-soft); border-color: var(--line-strong); }
 
 /* chat */
-.chat-view { padding: 10px 10px 8px; gap: 8px; }
-.chat-scroll { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 4px 4px 6px; min-height: 150px; max-height: 320px; scrollbar-width: thin; }
+.chat-view { padding: 12px; gap: 10px; }
+.chat-scroll { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 4px 4px 6px; min-height: 0; overscroll-behavior: contain; scrollbar-width: thin; }
 .bubble {
-  max-width: 86%; padding: 9px 12px; font-size: 12.5px; line-height: 1.5;
+  max-width: 86%; padding: 9px 12px; font-size: 15px; line-height: 1.5;
   border-radius: 15px; white-space: pre-wrap; overflow-wrap: anywhere;
 }
 .bubble.bot {
@@ -452,68 +483,212 @@ body.overlay .backdrop { display: none; }
 }
 .chat-form { display: flex; gap: 7px; }
 .chat-form input, .connect-box input {
-  flex: 1; min-width: 0; height: 36px; padding: 0 12px;
-  border-radius: 11px; border: 1px solid var(--line);
-  background: rgba(4, 13, 22, .55); color: var(--ink); font: inherit; font-size: 12.5px;
-  outline: none; transition: border-color .2s ease, box-shadow .2s ease;
+  flex: 1; min-width: 0; height: 44px; padding: 0 12px;
+  border-radius: 12px; border: 1px solid #62829b;
+  background: rgba(4, 13, 22, .55); color: var(--ink); font: inherit; font-size: 16px;
+  transition: border-color .2s ease, box-shadow .2s ease;
 }
 .chat-form input::placeholder, .connect-box input::placeholder { color: var(--muted-2); }
 .chat-form input:focus, .connect-box input:focus { border-color: rgba(120, 220, 255, .48); box-shadow: 0 0 0 3px rgba(87, 215, 255, .10); }
 
-.panel-foot { padding: 10px 14px 12px; border-top: 1px solid rgba(150, 224, 255, .09); }
+.panel-foot { flex: none; padding: 12px 14px 14px; border-top: 1px solid rgba(150, 224, 255, .09); }
 .connect-box { display: flex; gap: 7px; margin-bottom: 8px; }
-.foot-note { margin: 0; font-size: 11px; letter-spacing: .02em; color: var(--muted); text-align: center; }
+.foot-note { margin: 0; font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; color: var(--muted); text-align: center; }
+
+.session-line {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  flex-wrap: wrap;
+}
+.session-line .foot-note { min-width: 0; flex: 1 1 115px; }
+.session-line .btn { max-width: 100%; overflow-wrap: anywhere; }
+.panel-foot .demo-xp { margin: 3px auto 0; color: var(--neon-2); font-size: 12px; }
+.panel-head:has(.live-dot[data-state="connecting"]) ~ .panel-foot .foot-note {
+  color: #ffe1ab;
+}
 
 .toast {
   position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%) translateY(8px);
-  z-index: 80; padding: 9px 14px; border-radius: 12px; font-size: 12px; color: var(--ink-soft);
+  z-index: 80; padding: 10px 14px; border-radius: 12px; font-size: 14px; background-color: #071929; overflow-wrap: anywhere; pointer-events: none; color: var(--ink-soft);
   opacity: 0; transition: opacity .25s ease, transform .25s ease; max-width: 90vw;
 }
 .toast.is-visible { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-/* demo toolbar injected only in sample mode */
+/* Commandes réservées à la démo. Elles ne recouvrent jamais le panneau. */
 .sample-bar {
-  position: fixed; top: 22px; right: 24px; z-index: 90;
-  display: flex; align-items: center; gap: 6px; padding: 6px 8px 6px 12px;
-  border-radius: 14px; font-size: 11px; color: var(--muted);
-  background: rgba(7, 18, 29, .55); border: 1px solid var(--line);
+  position: fixed; top: max(18px, env(safe-area-inset-top, 0px)); right: 24px; z-index: 30;
+  display: flex; align-items: center; gap: 6px; padding: 7px; flex-wrap: wrap;
+  border-radius: 20px; color: var(--muted); max-width: calc(100% - 48px);
+  background: rgba(6, 21, 33, .88); border: 1px solid var(--line-strong);
+  box-shadow: var(--glass-rim), 0 8px 32px rgba(0,0,0,.18);
   -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
 }
-.sample-bar strong { color: var(--ink-soft); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; font-size: 10px; margin-right: 4px; }
+.sample-bar strong {
+  padding: 0 10px; color: var(--ink-soft); font-size: 12px;
+  font-weight: 650; letter-spacing: .07em; text-transform: uppercase;
+}
 .sample-bar button {
-  appearance: none; cursor: pointer; border: 1px solid var(--line); background: rgba(87, 215, 255, .06);
-  color: var(--neon-2); border-radius: 8px; padding: 5px 8px; font-size: 10.5px; font-weight: 560;
+  appearance: none; cursor: pointer; border: 1px solid var(--line-strong); background: transparent;
+  color: var(--neon-2); border-radius: 13px; padding: 7px 12px; min-height: 44px;
+  font-size: 14px; font-weight: 590;
 }
-.sample-bar button:hover { background: rgba(87, 215, 255, .14); border-color: var(--line-strong); }
+.sample-bar button:first-of-type {
+  background: linear-gradient(180deg, #b8f3ff, #63daff); color: #03212e;
+}
+.sample-bar button:hover { border-color: var(--neon-2); filter: brightness(1.08); }
 .sample-hint {
-  position: fixed; left: 30px; bottom: 28px; z-index: 10; max-width: 420px;
-  font-size: 12px; line-height: 1.6; color: rgba(170, 200, 218, .65);
+  position: fixed; left: 30px; bottom: 28px; z-index: 10; max-width: min(380px, 40vw);
+  color: var(--muted); line-height: 1.6; font-size: 15px; margin: 0;
 }
-.sample-hint b { color: rgba(214, 237, 249, .85); font-weight: 580; }
-
-@media (max-width: 720px) {
-  .sample-bar { top: auto; bottom: 156px; right: 14px; flex-wrap: wrap; max-width: calc(100vw - 28px); }
+.sample-hint b { color: var(--ink); font-weight: 650; }
+.sample-bar button:focus-visible, .whisper-panel :focus-visible {
+  outline: 2px solid #b6f3ff; outline-offset: 2px;
+}
+@media (max-width: 960px), (max-height: 780px) {
+  #whisper-panel:not([hidden]) ~ :is(.sample-bar, .sample-hint) { display: none; }
+}
+@media (max-width: 960px) {
+  .sample-bar {
+    left: max(16px, env(safe-area-inset-left, 0px)); top: calc(58px + env(safe-area-inset-top, 0px));
+    right: max(16px, env(safe-area-inset-right, 0px)); max-width: none;
+  }
+  .sample-hint { left: 18px; bottom: calc(32px + var(--bottom)); max-width: calc(100vw - 120px); }
+}
+@media (max-width: 580px) {
+  :root { --edge: 16px; }
+  .whisper-panel {
+    right: max(12px, env(safe-area-inset-right, 0px));
+    width: calc(100vw - max(12px, env(safe-area-inset-right, 0px)) - max(12px, env(safe-area-inset-left, 0px)));
+    border-radius: 22px;
+  }
+  .panel-tabs { padding: 6px 10px; }
+  .panel-tabs, .panel-tabs [role="tablist"] { gap: 4px; }
+  .panel-tabs .link-btn, .tab { padding-inline: 10px; }
+  .panel-id h1 { letter-spacing: .07em; }
+  .sample-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 12px; }
+  .sample-bar strong { grid-column: 1 / -1; padding: 4px; }
+  .sample-bar button { padding-inline: 4px; }
+  .sample-hint { font-size: 14px; }
+  .toast { width: calc(100vw - 110px); left: 12px; bottom: var(--bottom); transform: none; }
+  .toast.is-visible { transform: none; }
+}
+@media (max-width: 350px) {
+  .panel-tabs .link-btn svg { display: none; }
+  .panel-tabs .link-btn, .tab { padding-inline: 7px; }
+}
+@media (pointer: coarse), (max-width: 580px) {
+  .echo-beacon {
+    bottom: calc(var(--bottom) + 60px);
+    right: calc(var(--right) + 2px); min-width: 42px;
+    justify-content: center;
+  }
+  /* Cible tactile de 44 px, sans grossir la capsule ni toucher l’orbe. */
+  .echo-beacon::after { content: ""; position: absolute; inset: -10px -2px; }
+}
+@media (max-width: 310px) {
+  .connect-box, .chat-form { flex-wrap: wrap; }
+  .connect-box input, .chat-form input { flex-basis: 100%; }
+  .connect-box button, .chat-form button { width: 100%; }
+  .panel-id h1 { white-space: normal; overflow-wrap: anywhere; }
+}
+@media (max-height: 510px), (max-width: 310px) {
   .sample-hint { display: none; }
+  .sample-bar { max-height: calc(var(--viewport) - 182px); overflow-y: auto; }
+  .whisper-panel { overflow-y: auto; }
+  .panel-head { padding-block: 4px; }
+  .panel-tabs, .panel-foot { padding-block: 6px; }
+  .view { flex: 1 0 120px; }
+  .chat-view { flex-basis: 168px; }
 }
-@media (max-width: 520px) {
-  .whisper-panel { right: 12px; bottom: 70px; width: calc(100vw - 24px); max-height: calc(100vh - 92px); }
-  .whisper-tab { right: 16px; bottom: 16px; }
-  .echo-beacon { right: 28px; bottom: 86px; }
-  .sonar .ring { right: 16px; bottom: 16px; }
-  .sonar .screen-wash { background: radial-gradient(60% 50% at calc(100% - 45px) calc(100% - 45px), rgba(var(--flash-rgb), .30) 0%, rgba(var(--flash-rgb), .08) 34%, rgba(var(--flash-rgb), 0) 68%); }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .sonar.is-active .ring { animation: none; opacity: 0; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
   .sonar.is-active .ring-1 {
-    display: block; opacity: .55; transform: scale(3.4);
+    opacity: .55; transform: scale(3.4);
     box-shadow: 0 0 42px rgba(var(--flash-rgb), .5), inset 0 0 20px rgba(var(--flash-rgb), .25);
   }
-  .sonar.is-active .ring-2, .sonar.is-active .ring-3 { display: none; }
-  .sonar.is-active .screen-wash { animation: sonar-wash .45s ease-out both; }
-  .whisper-tab::after, .beacon-core, .empty-orb span { animation: none; }
-  .whisper-panel { animation: none; }
-  .echo-beacon { transition: opacity .2s ease; transform: none; }
+  .sonar.is-active .ring-2, .sonar.is-active .ring-3, .sonar .screen-wash { display: none; }
+  .whisper-tab:hover, .whisper-tab:active, .btn:active, .echo-beacon { transform: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  body:not([data-glass-preview]) :is(.glass, .sample-bar, .echo-beacon, .panel-tabs .link-btn, .tab.is-active) {
+    background: #081a27; -webkit-backdrop-filter: none; backdrop-filter: none;
+    border-color: #acd9eb;
+  }
+  body:not([data-glass-preview]) .whisper-panel::before { display: none; }
+}
+@media (prefers-contrast: more), (forced-colors: active) {
+  .sample-bar .preview-material { display: none; }
+  .glass, .sample-bar, .echo-beacon, .panel-tabs .link-btn, .tab.is-active {
+    background: #081a27; -webkit-backdrop-filter: none; backdrop-filter: none;
+    border-color: #acd9eb;
+  }
+  .whisper-panel::before { display: none; }
+}
+@media (forced-colors: active) {
+  .glass, .echo-beacon, .sample-bar, .tab, .btn { border: 1px solid ButtonText; }
+  .tab[aria-selected="true"], .notif-item.is-unread { border: 2px solid Highlight; }
+  :is(button, a, input, [tabindex]):focus-visible, .whisper-panel :focus-visible { outline: 3px solid Highlight; }
+  .sonar, .backdrop { display: none; }
+}
+
+/* Guide HTTP. Seule cette page défile avec le document. */
+body.docs-page {
+  height: auto;
+  min-height: 100%;
+  overflow: auto;
+}
+.doc {
+  position: relative;
+  max-width: 62rem;
+  margin-inline: auto;
+  padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+           max(3rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+  color: var(--ink-soft);
+  font-size: 1rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.doc a { color: var(--neon-2); text-underline-offset: .22em; }
+.doc a:hover { color: var(--ink); }
+.doc nav, .doc footer {
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: .5rem 1.25rem; padding-block: .5rem;
+}
+.doc nav { border-bottom: 1px solid var(--line-strong); }
+.doc nav a, .doc footer a { display: inline-flex; align-items: center; min-height: 44px; }
+.doc .doc-home { gap: .65rem; letter-spacing: .12em; text-decoration: none; color: var(--ink); font-size: .875rem; }
+.doc .doc-label {
+  display: block; color: var(--neon-2);
+  font-size: .8rem; font-weight: 650; letter-spacing: .1em; text-transform: uppercase;
+}
+.doc header { padding-top: clamp(1.75rem, 5vw, 3.75rem); }
+.doc h1, .doc h2, .doc h3 { color: var(--ink); line-height: 1.22; text-wrap: balance; }
+.doc h1 { font-size: clamp(2rem, 5vw, 3.25rem); letter-spacing: -.035em; margin: .45rem 0 1rem; }
+.doc h2 { font-size: clamp(1.35rem, 3vw, 1.8rem); margin: 2.5rem 0 1rem; }
+.doc h3 { margin: .3rem 0 .75rem; font-size: 1.2rem; }
+.doc p { max-width: 78ch; margin: .65rem 0; }
+.doc .card {
+  margin-block: 1rem; padding: clamp(1rem, 3vw, 1.6rem);
+  background: #0a1b29; border: 1px solid var(--line); border-radius: var(--radius-card);
+}
+.doc code { font-family: var(--mono); font-size: .91em; color: #bbecff; }
+.doc pre {
+  margin: 1rem 0 0; padding: .95rem; color: var(--ink);
+  background: #030e18; border-radius: .7rem; border: 1px solid var(--line);
+  font: .875rem/1.65 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.doc pre code { font: inherit; color: inherit; }
+.doc dl { margin: 0; }
+.doc dl > div {
+  display: grid; grid-template-columns: minmax(0, 44%) minmax(0, 1fr);
+  gap: .4rem 1.25rem; padding: .85rem 0; border-bottom: 1px solid var(--line);
+}
+.doc dt { color: var(--ink); font-weight: 650; }
+.doc dd { margin: 0; }
+.doc summary { cursor: pointer; color: var(--neon-2); font-weight: 650; padding: .6rem 0; }
+.doc footer { margin-top: 2.5rem; border-top: 1px solid var(--line-strong); }
+@media (max-width: 44rem) {
+  .doc dl > div { grid-template-columns: minmax(0, 1fr); }
+  .doc pre { font-size: .8125rem; padding: .75rem; }
 }
 
   </style>
@@ -534,14 +709,14 @@ body.overlay .backdrop { display: none; }
     <span class="ring ring-3"></span>
   </div>
 
-  <header class="brand" aria-hidden="true">
-    <span class="brand-mark"></span>
+  <header class="brand">
+    <span class="brand-mark" aria-hidden="true"></span>
     <span class="brand-name">WHISPER<span class="brand-sep">·</span>ECHO</span>
     <span class="brand-sub">écho discret</span>
   </header>
 
   <button id="echo-beacon" class="echo-beacon" type="button" hidden
-          aria-label="Nouvelle notification — ouvrir les détails">
+          aria-haspopup="dialog" aria-controls="whisper-panel" aria-label="Afficher les notifications">
     <span class="beacon-core" aria-hidden="true"></span>
     <span class="beacon-count" id="beacon-count">1</span>
   </button>
@@ -566,44 +741,51 @@ body.overlay .backdrop { display: none; }
       <div class="panel-id">
         <span class="live-dot" id="live-dot" data-state="off" aria-hidden="true"></span>
         <h1 id="panel-title">WHISPER<span class="brand-sep">·</span>ECHO</h1>
-        <span class="plan-chip" id="plan-chip">hors ligne</span>
+        <span class="plan-chip" id="plan-chip" role="status" aria-atomic="true">hors ligne</span>
       </div>
       <button id="panel-close" class="icon-btn" type="button" aria-label="Fermer le panneau">
-        <svg viewBox="0 0 20 20" width="12" height="12" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
       </button>
     </header>
 
-    <nav class="panel-tabs" role="tablist" aria-label="Sections WHISPER-ECHO">
-      <button class="tab is-active" id="tab-notifications" role="tab" aria-selected="true"
-              aria-controls="view-notifications" type="button">Notifications</button>
-      <button class="tab" id="tab-chat" role="tab" aria-selected="false"
-              aria-controls="view-chat" type="button">Chat</button>
-      <span class="tab-spacer"></span>
-      <button id="mark-all" class="link-btn" type="button">Tout lu</button>
-    </nav>
+    <div class="panel-tabs">
+      <nav role="tablist" aria-label="Sections WHISPER-ECHO">
+        <button class="tab is-active" id="tab-notifications" role="tab" aria-selected="true"
+                aria-controls="view-notifications" type="button">Notifications</button>
+        <button class="tab" id="tab-chat" role="tab" tabindex="-1" aria-selected="false" hidden
+                aria-controls="view-chat" type="button">Chat</button>
+      </nav>
+      <button id="mark-all" class="link-btn" type="button" hidden aria-label="Tout lu – marquer toutes les notifications comme lues">
+        <svg viewBox="0 0 18 16" width="17" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m1 8 4 4 7-8M8 11l1 1 8-9"/></svg>
+        Tout lu
+      </button>
+    </div>
 
     <div id="view-notifications" class="view" role="tabpanel" aria-labelledby="tab-notifications">
       <div id="list-view" class="list-view">
-        <ul id="notif-list" class="notif-list" aria-live="polite"></ul>
+        <ul id="notif-list" class="notif-list" aria-label="Notifications reçues" aria-live="polite"></ul>
         <div id="empty-state" class="empty-state">
           <div class="empty-orb" aria-hidden="true">
             <span></span><span></span><span></span>
           </div>
           <p class="empty-title">Aucun écho pour le moment.</p>
-          <p class="muted">Une source écrit, le sonar répond.<br>Hermes · Cline · GPS · Telegram</p>
+          <p class="muted">Les messages de tes agents apparaîtront ici.</p>
         </div>
       </div>
       <div id="detail-view" class="detail-view" hidden>
-        <button id="detail-back" class="link-btn back-btn" type="button">‹ Retour</button>
+        <button id="detail-back" class="link-btn back-btn" type="button">
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Retour
+        </button>
         <div class="detail-meta">
           <span class="source-chip" id="detail-source">hermes</span>
           <span id="detail-time" class="muted"></span>
         </div>
         <h2 id="detail-title"></h2>
         <p id="detail-body" class="detail-body"></p>
-        <pre id="detail-data" class="detail-data" hidden></pre>
+        <pre id="detail-data" class="detail-data" role="region" aria-label="Données de la notification" tabindex="0" hidden></pre>
         <div class="detail-actions">
-          <a id="detail-link" class="btn primary" target="_blank" rel="noopener noreferrer" hidden>Ouvrir le lien</a>
+          <a id="detail-link" class="btn primary" target="_blank" rel="noopener noreferrer" hidden>Ouvrir le lien<span class="sr-only"> dans un nouvel onglet</span></a>
           <button id="detail-read" class="btn ghost" type="button">Marquer lu</button>
           <button id="detail-dismiss" class="btn subtle" type="button">Rejeter</button>
         </div>
@@ -611,21 +793,25 @@ body.overlay .backdrop { display: none; }
     </div>
 
     <div id="view-chat" class="view chat-view" role="tabpanel" aria-labelledby="tab-chat" hidden>
-      <div id="chat-scroll" class="chat-scroll" aria-live="polite"></div>
+      <div id="chat-scroll" class="chat-scroll" role="log" aria-label="Conversation" aria-live="polite" tabindex="0"></div>
       <form id="chat-form" class="chat-form" autocomplete="off">
         <label class="sr-only" for="chat-input">Message au bot</label>
-        <input id="chat-input" type="text" placeholder="/help, /list, /echo un message…" maxlength="2000">
+        <input id="chat-input" type="text" placeholder="/help ou /list" maxlength="2000" enterkeyhint="send" autocapitalize="none">
         <button class="btn primary small" type="submit">Envoyer</button>
       </form>
     </div>
 
     <footer class="panel-foot">
-      <div id="connect-box" class="connect-box">
+      <div id="connect-box" class="connect-box" hidden>
         <label class="sr-only" for="api-key">Clé API</label>
-        <input id="api-key" type="password" placeholder="Clé API (wsk_…)" autocomplete="off" spellcheck="false">
+        <input id="api-key" type="password" placeholder="Clé API (wsk_…)" autocomplete="off" spellcheck="false" enterkeyhint="go" autocapitalize="none" aria-describedby="foot-note">
         <button id="connect-btn" class="btn primary small" type="button">Connecter</button>
       </div>
-      <p class="foot-note" id="foot-note">Écho flash + brouillard discret · le panneau s'ouvre au clic</p>
+      <div class="session-line">
+        <p class="foot-note" id="foot-note">Clé temporaire pour cet onglet seulement.</p>
+        <button id="disconnect-btn" class="btn ghost small" type="button" hidden>Déconnecter</button>
+      </div>
+      <p id="demo-xp" class="foot-note demo-xp" hidden></p>
     </footer>
   </section>
 
@@ -638,7 +824,14 @@ const $ = selector => document.querySelector(selector)
 const SAMPLE = window.__WHISPER_SAMPLE__ || null
 const params = new URLSearchParams(location.search)
 const FORCE_DEMO = Boolean(SAMPLE || params.has('demo'))
-const STORAGE_KEY = 'whisper-echo.key'
+const PILOT = !FORCE_DEMO && params.get('pilot') === '1' && location.hostname === '127.0.0.1'
+let pairing = false
+// Clé limitée à l'onglet. Jamais exportée dans window.__whisper ni relue du stockage.
+let credential = ''
+let profile = null
+let lifetime
+let currentStream
+const SESSION_NOTE = PILOT ? 'Code à usage unique de la fenêtre du pilote.' : 'Clé temporaire pour cet onglet seulement.'
 const LIVE_RGB = { info: '87, 215, 255', success: '109, 255, 214', warning: '255, 198, 107', critical: '255, 122, 138' }
 
 const els = {
@@ -653,13 +846,15 @@ const els = {
   detailLink: $('#detail-link'), detailRead: $('#detail-read'), detailDismiss: $('#detail-dismiss'),
   chatScroll: $('#chat-scroll'), chatForm: $('#chat-form'), chatInput: $('#chat-input'),
   connectBox: $('#connect-box'), apiKey: $('#api-key'), connectBtn: $('#connect-btn'),
-  footNote: $('#foot-note'), toast: $('#toast')
+  footNote: $('#foot-note'), toast: $('#toast'),
+  disconnectBtn: $('#disconnect-btn'), demoXp: $('#demo-xp')
 }
 
 const state = {
-  demo: false, key: '', me: null, notifications: [], known: new Set(),
-  panelOpen: false, tab: 'notifications', detailId: null, es: null, retryTimer: null,
-  sonarTimer: null, beaconTimer: null, chat: [], connected: false, toastTimer: null, demoSerial: 0
+  demo: false, stale: false, notifications: [], known: new Set(),
+  panelOpen: false, tab: 'notifications', detailId: null, retryTimer: null,
+  sonarTimer: null, beaconTimer: null, chat: [], connected: false, toastTimer: null,
+  demoSerial: 0, demoTimer: null, opener: null
 }
 
 if (params.get('overlay') === '1') document.body.classList.add('overlay')
@@ -683,20 +878,23 @@ function showToast(text, ms = 2600) {
   clearTimeout(state.toastTimer)
   state.toastTimer = setTimeout(() => {
     els.toast.classList.remove('is-visible')
-    setTimeout(() => { els.toast.hidden = true }, 260)
+    state.toastTimer = setTimeout(() => { els.toast.hidden = true }, 260)
   }, ms)
 }
 
 /* --------------------------------------------------------------- transport */
 async function api(path, opts = {}) {
   const headers = { accept: 'application/json' }
-  if (state.key) headers.authorization = `Bearer ${state.key}`
+  if (!credential || !lifetime || state.demo) throw new Error('Session fermée')
+  headers.authorization = `Bearer ${credential}`
   if (opts.body !== undefined) headers['content-type'] = 'application/json'
   Object.assign(headers, opts.headers || {})
   const response = await fetch(path, {
     method: opts.method || 'GET',
     headers,
     body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+    signal: AbortSignal.any([lifetime.signal, AbortSignal.timeout(15000)]),
+    redirect: 'error',
     cache: 'no-store'
   })
   let data = null
@@ -704,6 +902,7 @@ async function api(path, opts = {}) {
   if (!response.ok) {
     const error = new Error(data?.error?.message || `HTTP ${response.status}`)
     error.status = response.status
+    if (response.status === 429) error.retryAfter = Number(response.headers.get('retry-after')) * 1000
     error.code = data?.error?.code
     throw error
   }
@@ -712,6 +911,7 @@ async function api(path, opts = {}) {
 
 /* -------------------------------------------------------------- indicators */
 function triggerEcho(level = 'info') {
+  if (state.demo) releaseDemoFlash()
   els.sonar.dataset.level = level
   els.sonar.style.setProperty('--flash-rgb', LIVE_RGB[level] || LIVE_RGB.info)
   els.sonar.classList.remove('is-active')
@@ -724,6 +924,7 @@ function triggerEcho(level = 'info') {
 
 function syncIndicators() {
   const unread = unreadCount()
+  els.beacon.setAttribute('aria-label', `Afficher les notifications · ${unread} non ${unread === 1 ? 'lue' : 'lues'}`)
   // Un seul indicateur visible à la fois : le bouton néon discret quand le panneau est fermé,
   // la pastille du bouton flottant quand le panneau est ouvert.
   if (unread > 0 && state.panelOpen) {
@@ -753,6 +954,7 @@ function showBeaconAfterFlash() {
 
 /* --------------------------------------------------------------- rendering */
 function renderList() {
+  const focusedId = document.activeElement?.dataset?.id
   const items = state.notifications
     .filter(n => !n.dismissed_at)
     .slice()
@@ -790,11 +992,19 @@ function renderList() {
     button.addEventListener('click', () => openDetail(n.id))
     li.append(button)
     els.list.append(li)
+    if (focusedId === n.id && state.panelOpen && state.tab === 'notifications' && !state.detailId) {
+      button.focus({ preventScroll: true })
+    }
   }
   if (state.detailId) renderDetail()
 }
 
+function canWrite() {
+  return state.demo || (state.connected && Boolean(profile?.key?.scopes?.includes('notify:write')))
+}
+
 function renderDetail() {
+  if (!state.detailId) return
   const n = state.notifications.find(x => x.id === state.detailId)
   if (!n) { backToList(); return }
   els.detailSource.textContent = n.source
@@ -805,15 +1015,17 @@ function renderDetail() {
   const data = n.data && typeof n.data === 'object' ? n.data : {}
   const hasData = Object.keys(data).length > 0
   els.detailData.hidden = !hasData
-  if (hasData) els.detailData.textContent = JSON.stringify(data, null, 2)
-  if (n.deep_link) {
+  els.detailData.textContent = hasData ? JSON.stringify(data, null, 2) : ''
+  if (n.deep_link && !state.stale) {
     els.detailLink.hidden = false
     els.detailLink.href = n.deep_link
   } else {
     els.detailLink.hidden = true
     els.detailLink.removeAttribute('href')
   }
-  els.detailRead.hidden = Boolean(n.read)
+  if (n.read && document.activeElement === els.detailRead) els.detailBack.focus()
+  els.detailRead.hidden = Boolean(n.read) || !canWrite()
+  els.detailDismiss.hidden = !canWrite()
 }
 
 function renderChat() {
@@ -828,12 +1040,6 @@ function renderChat() {
 }
 
 /* ---------------------------------------------------------------- actions */
-function upsertNotification(n) {
-  const index = state.notifications.findIndex(x => x.id === n.id)
-  if (index >= 0) state.notifications[index] = n
-  else state.notifications.unshift(n)
-}
-
 function handleIncoming(n) {
   if (!n || !n.id || state.known.has(n.id)) return
   state.known.add(n.id)
@@ -841,49 +1047,66 @@ function handleIncoming(n) {
   renderList()
   if (state.detailId) renderDetail()
   triggerEcho(n.level || 'info')
-  // Pendant le flash, aucun bouton n'apparaît : le beacon naît après l'écho (620 ms).
+  // L’indicateur attend 900 ms quand le panneau est fermé.
   if (state.panelOpen) syncIndicators()
   else showBeaconAfterFlash()
 }
 
+function markDemoRead(n) {
+  if (n.read) return
+  n.read = true
+  n.read_at = new Date().toISOString()
+  renderList()
+  syncIndicators()
+}
+
 async function markRead(id) {
+  if (!canWrite()) return
   const current = state.notifications.find(n => n.id === id)
   if (!current || current.read) return
-  const at = new Date().toISOString()
-  if (state.demo) {
-    current.read = true; current.read_at = at
-  } else {
-    try {
-      const updated = await api(`/v1/notifications/${encodeURIComponent(id)}`, { method: 'PATCH', body: { read: true } })
-      upsertNotification(updated)
-    } catch (error) { showToast(`Lecture non enregistrée : ${error.message}`); return }
-  }
-  renderList(); renderDetail(); syncIndicators()
+  if (state.demo) return markDemoRead(current)
+  const epoch = generation
+  try {
+    const updated = await api(`/v1/notifications/${encodeURIComponent(id)}`, { method: 'PATCH', body: { read: true } })
+    // L'identifiant peut avoir été rétabli entre-temps. Seule la même version est modifiable.
+    const index = state.notifications.indexOf(current)
+    if (epoch !== generation || index < 0) return
+    state.notifications[index] = updated
+  } catch (error) { actionError(error, epoch, 'Lecture non confirmée.'); return }
+  renderList(); syncIndicators()
 }
 
 async function markAllRead() {
-  if (unreadCount() === 0) { showToast('Tout est déjà lu.'); return }
-  if (state.demo) {
-    const at = new Date().toISOString()
-    for (const n of state.notifications) if (!n.read) { n.read = true; n.read_at = at }
-  } else {
+  if (!canWrite()) return
+  const pending = new Set(state.notifications.filter(n => !n.read && !n.dismissed_at))
+  if (!pending.size) { showToast('Tout est déjà lu.'); return }
+  if (!state.demo) {
+    const epoch = generation
     try { await api('/v1/notifications/read-all', { method: 'POST' }) }
-    catch (error) { showToast(`Impossible de tout marquer : ${error.message}`); return }
-    const at = new Date().toISOString()
-    for (const n of state.notifications) if (!n.read) { n.read = true; n.read_at = at }
+    catch (error) { actionError(error, epoch, 'Lecture globale non confirmée.'); return }
+    if (epoch !== generation) return
   }
-  renderList(); renderDetail(); syncIndicators()
+  // Écarter à la fois les arrivées et les objets remplacés par le flux pendant le POST.
+  const at = new Date().toISOString()
+  state.notifications = state.notifications.map(n =>
+    pending.has(n) && !n.read ? { ...n, read: true, read_at: at } : n)
+  renderList(); syncIndicators()
 }
 
 async function dismissNotification(id) {
-  if (state.demo) {
-    state.notifications = state.notifications.filter(n => n.id !== id)
-  } else {
+  if (!canWrite()) return
+  const current = state.notifications.find(n => n.id === id)
+  if (!current) return
+  if (!state.demo) {
+    const epoch = generation
     try { await api(`/v1/notifications/${encodeURIComponent(id)}`, { method: 'DELETE' }) }
-    catch (error) { showToast(`Rejet impossible : ${error.message}`); return }
-    state.notifications = state.notifications.filter(n => n.id !== id)
+    catch (error) { actionError(error, epoch, 'Rejet non confirmé.'); return }
+    if (epoch !== generation || !state.notifications.includes(current)) return
   }
-  backToList(); syncIndicators()
+  state.notifications = state.notifications.filter(n => n !== current)
+  if (state.detailId === id) backToList()
+  else renderList()
+  syncIndicators()
 }
 
 function openDetail(id, { mark = true } = {}) {
@@ -897,14 +1120,32 @@ function openDetail(id, { mark = true } = {}) {
 }
 
 function backToList() {
+  const previous = state.detailId
   state.detailId = null
   els.detailView.hidden = true
   els.listView.hidden = false
   renderList()
+  if (previous && state.panelOpen && state.tab === 'notifications') focusNotification(previous)
 }
 
-function openPanel({ focus = true } = {}) {
+function focusNotification(id) {
+  const buttons = Array.from(els.list.children, li => li.children[0])
+  const target = buttons.find(button => button.dataset.id === id) || buttons[0] || els.tabNotifications
+  target.focus()
+}
+
+function openNotifications(opener) {
+  state.detailId = null
+  switchTab('notifications')
+  if (state.panelOpen) backToList()
+  else openPanel({ focus: false, opener })
+  const unread = state.notifications.find(n => !n.dismissed_at && !n.read)
+  focusNotification(unread?.id)
+}
+
+function openPanel({ focus = true, opener = els.tab } = {}) {
   if (state.panelOpen) { syncIndicators(); return }
+  state.opener = opener
   state.panelOpen = true
   els.panel.hidden = false
   els.tab.setAttribute('aria-expanded', 'true')
@@ -917,22 +1158,46 @@ function openPanel({ focus = true } = {}) {
 function closePanel({ focusTab = false } = {}) {
   if (!state.panelOpen) return
   state.panelOpen = false
+  els.apiKey.value = ''
   els.panel.hidden = true
   els.tab.setAttribute('aria-expanded', 'false')
   syncIndicators()
-  if (focusTab) els.tab.focus({ preventScroll: true })
+  if (focusTab) {
+    const target = state.opener && !state.opener.hidden ? state.opener : els.tab
+    target.focus({ preventScroll: true })
+  }
+  state.opener = null
 }
 
-function switchTab(tab) {
+function switchTab(tab, { focusInput = true } = {}) {
   state.tab = tab
   const isNotif = tab === 'notifications'
   els.tabNotifications.classList.toggle('is-active', isNotif)
   els.tabChat.classList.toggle('is-active', !isNotif)
   els.tabNotifications.setAttribute('aria-selected', String(isNotif))
   els.tabChat.setAttribute('aria-selected', String(!isNotif))
+  els.tabNotifications.tabIndex = isNotif ? 0 : -1
+  els.tabChat.tabIndex = isNotif ? -1 : 0
+  els.markAll.hidden = !isNotif || !canWrite()
   els.viewNotifications.hidden = !isNotif
   els.viewChat.hidden = isNotif
-  if (!isNotif) { renderChat(); els.chatInput.focus({ preventScroll: true }) }
+  if (!isNotif) {
+    renderChat()
+    if (focusInput) els.chatInput.focus({ preventScroll: true })
+  }
+}
+
+function navigateTabs(event) {
+  if (event.altKey || event.ctrlKey || event.metaKey || els.tabChat.hidden) return
+  let next
+  if (event.key === 'Home') next = els.tabNotifications
+  else if (event.key === 'End') next = els.tabChat
+  else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+    next = event.currentTarget === els.tabNotifications ? els.tabChat : els.tabNotifications
+  } else return
+  event.preventDefault()
+  switchTab(next === els.tabNotifications ? 'notifications' : 'chat', { focusInput: false })
+  next.focus()
 }
 
 /* ------------------------------------------------------------------- chat */
@@ -943,19 +1208,30 @@ function appendChat(role, text) {
 
 function demoChatReply(message) {
   const text = message.trim()
-  const [cmd, ...rest] = text.split(/\s+/)
+  const [command, ...rest] = text.split(/\s+/)
+  const cmd = command.toLowerCase()
   const arg = rest.join(' ')
   if (cmd === '/help' || cmd === '/start') {
-    return '/help — cette aide\n/status — plan, quota, non-lus\n/list — dernières notifications\n/read <id> — marquer lue\n/echo <texte> — créer un écho\n/stats — comptes'
+    return '/help — cette aide\n/status — mode et non-lus\n/list — dernières notifications\n/read <id> — marquer lue\n/echo <texte> — créer un écho\n/stats — comptes'
   }
   if (cmd === '/status') {
     const unread = unreadCount()
-    return `Plan : échantillon\nQuota : —\nNon-lus : ${unread} · total : ${state.notifications.length}\nVersion : 1.0.0`
+    return `Démonstration locale · données fictives\nNon-lus : ${unread} · total : ${state.notifications.length}`
   }
   if (cmd === '/list') {
     const items = state.notifications.slice(0, 5)
     if (!items.length) return 'Aucune notification.'
     return items.map((n, i) => `${i + 1}. ${n.read ? '○' : '●'} [${n.source}] ${n.title} — ${fmtTime(n.created_at)}\n   ${n.id}`).join('\n')
+  }
+  if (cmd === '/read') {
+    if (!arg) return 'Usage : /read <id>'
+    const matches = state.notifications.filter(n => !n.dismissed_at && n.id.startsWith(arg))
+    const exact = matches.find(n => n.id === arg)
+    if (!matches.length) return `Introuvable : ${arg}`
+    if (!exact && matches.length > 1) return 'Identifiant ambigu. Utilise l’identifiant complet de /list.'
+    const n = exact || matches[0]
+    markDemoRead(n)
+    return `Lu · ${n.id} — ${n.title}`
   }
   if (cmd === '/echo') {
     if (!arg) return 'Usage : /echo <texte>'
@@ -977,86 +1253,257 @@ function demoChatReply(message) {
 
 async function sendChat(text) {
   const message = text.trim()
-  if (!message) return
+  if (!message || (!state.demo && (!state.connected || els.tabChat.hidden))) return
+  const epoch = generation
   appendChat('user', message)
   els.chatInput.value = ''
-  if (!state.demo && !state.connected) {
-    appendChat('bot', 'Connecte une clé API pour parler au bot.')
-    return
-  }
   try {
     let response
     if (state.demo) response = { reply: demoChatReply(message) }
     else response = await api('/v1/chat', { method: 'POST', body: { message } })
+    if (epoch !== generation) return
     appendChat('bot', response.reply || '…')
     if (response.data?.notification) {
       const n = response.data.notification
       if (!state.known.has(n.id)) { state.known.add(n.id); state.notifications.unshift(n); renderList(); syncIndicators() }
     }
   } catch (error) {
-    appendChat('bot', `Erreur : ${error.message}`)
+    actionError(error, epoch, 'Réponse non reçue. Vérifie le résultat avant de réessayer.')
   }
 }
 
 /* ---------------------------------------------------------------- live mode */
-async function refreshList({ initial = false } = {}) {
-  const data = await api('/v1/notifications?limit=50')
-  state.notifications = data.items || []
-  if (initial) state.known = new Set(state.notifications.map(n => n.id))
-  renderList(); syncIndicators()
+// Ouvrir le flux AVANT le premier GET. Les événements reçus pendant la
+// pagination sont rejoués en ordre sur la copie locale, puis validés d'un coup.
+let generation = 0
+let failures = 0
+let readyTimer
+
+function closeStream() {
+  clearTimeout(state.retryTimer)
+  clearTimeout(readyTimer)
+  const old = currentStream
+  currentStream = null
+  if (old) old.close()
+}
+
+// Couper le flux, invalider les réponses tardives et vider aussi les vues masquées.
+function disconnect({ focus = true } = {}) {
+  if (state.demo) return
+  generation++
+  credential = ''
+  lifetime?.abort()
+  lifetime = undefined
+  closeStream()
+  failures = 0
+  for (const id of [state.sonarTimer, state.beaconTimer, state.toastTimer]) clearTimeout(id)
+  state.connected = false
+  state.stale = false
+  profile = null
+  state.notifications = []
+  state.known.clear()
+  state.chat = []
+  state.detailId = null
+  els.apiKey.value = ''
+  els.chatInput.value = ''
+  els.tabChat.hidden = true
+  els.connectBox.hidden = false
+  els.disconnectBtn.hidden = true
+  els.liveDot.dataset.state = 'off'
+  els.planChip.textContent = 'hors ligne'
+  els.footNote.textContent = SESSION_NOTE
+  els.sonar.classList.remove('is-active')
+  els.toast.classList.remove('is-visible')
+  els.toast.hidden = true
+  for (const el of [els.toast, els.detailTitle, els.detailSource, els.detailTime, els.detailBody, els.detailData]) {
+    el.textContent = ''
+  }
+  delete els.detailSource.dataset.source
+  els.detailLink.removeAttribute('href')
+  els.detailLink.hidden = true
+  els.detailData.hidden = true
+  els.detailRead.hidden = true
+  els.detailDismiss.hidden = true
+  els.beaconCount.textContent = els.tabBadge.textContent = '0'
+  switchTab('notifications')
+  backToList()
+  renderChat()
+  syncIndicators()
+  if (focus && state.panelOpen) els.apiKey.focus()
+  else if (focus && document.activeElement === els.beacon) els.tab.focus()
+}
+
+function actionError(error, epoch, message) {
+  if (epoch !== generation) return
+  if (error?.status === 401) unavailable(error, epoch)
+  else showToast(message)
+}
+
+function unavailable(error, epoch) {
+  if (epoch !== generation) return
+  if ([400,401,403,404].includes(error?.status)) {
+    disconnect()
+    showToast('Connexion refusée. Vérifie la clé et ses droits de lecture et de flux.')
+    return
+  }
+  generation++
+  closeStream()
+  state.stale = state.stale || state.connected
+  state.connected = false
+  els.liveDot.dataset.state = 'connecting'
+  const wasChat = state.tab === 'chat'
+  els.tabChat.hidden = true
+  switchTab('notifications')
+  if (wasChat && state.panelOpen) els.tabNotifications.focus()
+  renderDetail()
+  const wait = Math.max(error?.retryAfter || 0, Math.min(30000, 3000 * 2 ** Math.min(failures++, 4)))
+  els.planChip.textContent = 'reconnexion…'
+  els.footNote.textContent = (state.stale ? 'Données anciennes. ' : 'Flux indisponible. ') +
+    'Nouvel essai dans ' + Math.ceil(wait / 1000) + ' s.'
+  const pending = generation
+  state.retryTimer = setTimeout(() => {
+    if (pending === generation && credential) connectStream()
+  }, wait)
+}
+
+function applyEvent(map, type, n) {
+  if (type === 'notifications.read_all') {
+    const at = new Date().toISOString()
+    for (const item of map.values()) if (!item.read) {
+      map.set(item.id, { ...item, read: true, read_at: at })
+    }
+  } else if (n?.id) {
+    if (n.dismissed_at) map.delete(n.id)
+    else map.set(n.id, n)
+  }
 }
 
 async function connectStream() {
-  if (state.demo || !state.key) return
-  if (state.es) { try { state.es.close() } catch { /* ignore */ } state.es = null }
+  if (state.demo || !credential) return
+  const epoch = ++generation
+  closeStream()
   els.liveDot.dataset.state = 'connecting'
-  const ticket = await api('/v1/stream/ticket', { method: 'POST' })
-  const source = new EventSource(`/v1/stream?ticket=${encodeURIComponent(ticket.ticket)}`)
-  state.es = source
-  source.addEventListener('ready', () => { els.liveDot.dataset.state = 'on' })
-  source.addEventListener('notification', event => {
-    try { handleIncoming(JSON.parse(event.data)) } catch { /* malformed */ }
-  })
-  source.addEventListener('notification.updated', event => {
-    try { upsertNotification(JSON.parse(event.data)); renderList(); renderDetail(); syncIndicators() } catch { /* ignore */ }
-  })
-  source.addEventListener('notifications.read_all', () => {
-    const at = new Date().toISOString()
-    for (const n of state.notifications) if (!n.read) { n.read = true; n.read_at = at }
-    renderList(); renderDetail(); syncIndicators()
-  })
-  source.onerror = () => {
-    els.liveDot.dataset.state = 'connecting'
-    try { source.close() } catch { /* ignore */ }
-    if (state.es === source) state.es = null
-    clearTimeout(state.retryTimer)
-    state.retryTimer = setTimeout(() => { if (state.key && state.connected) connectStream().catch(() => {}) }, 3000)
-  }
+  const buffered = []
+  let live = false
+  try {
+    if (!profile) {
+      const me = await api('/v1/me')
+      if (epoch !== generation) return
+      if (!me?.key || me.key.is_admin) throw Object.assign(new Error('Clé applicative requise'), { status: 403 })
+      profile = me
+    }
+    const ticket = await api('/v1/stream/ticket', { method: 'POST' })
+    if (epoch !== generation) return
+    const source = new EventSource('/v1/stream?ticket=' + encodeURIComponent(ticket.ticket))
+    currentStream = source
+    readyTimer = setTimeout(() => unavailable(null, epoch), 15000)
+    source.onerror = () => unavailable(null, epoch)
+    for (const type of ['notification','notification.updated','notifications.read_all']) {
+      source.addEventListener(type, event => {
+        if (epoch !== generation) return
+        try {
+          const n = JSON.parse(event.data)
+          if (!live) { buffered.push([type,n]); return }
+          if (type === 'notification') { handleIncoming(n); return }
+          const mapped = new Map(state.notifications.map(item => [item.id,item]))
+          applyEvent(mapped,type,n)
+          state.notifications = [...mapped.values()]
+          renderList(); syncIndicators()
+        } catch (err) { unavailable(err,epoch) }
+      })
+    }
+    source.addEventListener('ready', async () => {
+      if (epoch !== generation || live) return
+      clearTimeout(readyTimer)
+      try {
+        const fresh = new Map()
+        const cursors = new Set()
+        let cursor = null
+        do {
+          const url = '/v1/notifications?limit=100' + (cursor ? '&cursor=' + encodeURIComponent(cursor) : '')
+          const data = await api(url)
+          if (epoch !== generation) return
+          if (!Array.isArray(data.items)) throw new Error('Liste indisponible')
+          for (const n of data.items) fresh.set(n.id,n)
+          cursor = data.next_cursor
+          if (cursor && cursors.has(cursor)) throw new Error('Curseur répété')
+          if (cursor) cursors.add(cursor)
+        } while (cursor)
+        for (const [type,n] of buffered) applyEvent(fresh,type,n)
+        const arrived = new Set(buffered.filter(([kind]) => kind === 'notification').map(([,n]) => n.id))
+        buffered.length = 0
+        const sorted = [...fresh.values()].sort((a,b) => String(b.created_at).localeCompare(String(a.created_at)))
+        const unseen = sorted.find(n => !n.read && !state.known.has(n.id) && (state.stale || arrived.has(n.id)))
+        state.notifications = sorted
+        state.known = new Set(fresh.keys())
+        state.connected = true
+        state.stale = false
+        live = true
+        failures = 0
+        els.liveDot.dataset.state = 'on'
+        els.planChip.textContent = profile.plan?.label || profile.key?.plan || 'en ligne'
+        els.connectBox.hidden = true
+        els.apiKey.value = ''
+        els.tabChat.hidden = !profile.key?.scopes?.includes('chat')
+        if (els.tabChat.hidden && state.tab === 'chat') switchTab('notifications')
+        els.markAll.hidden = state.tab !== 'notifications' || !canWrite()
+        els.footNote.textContent = (canWrite() ? 'Écho flash · ' : 'Lecture seule · ') + (profile.key?.name || 'clé applicative')
+        renderList()
+        if (unseen && !state.panelOpen) {
+          triggerEcho(unseen.level || 'info')
+          showBeaconAfterFlash()
+        } else syncIndicators()
+      } catch (error) { unavailable(error,epoch) }
+    })
+  } catch (error) { unavailable(error,epoch) }
 }
 
 async function connectWithKey(key) {
-  const cleaned = String(key || '').trim()
-  if (!cleaned) { showToast('Entre une clé API.'); return }
-  state.key = cleaned
-  try { localStorage.setItem(STORAGE_KEY, cleaned) } catch { /* private mode */ }
-  els.liveDot.dataset.state = 'connecting'
-  els.planChip.textContent = 'connexion…'
-  try {
-    const me = await api('/v1/me')
-    state.me = me
-    state.connected = true
-    els.planChip.textContent = me.plan?.label || me.key?.plan || 'plan'
-    els.connectBox.hidden = true
-    els.footNote.textContent = `Écho flash + brouillard discret · ${me.key?.name || 'clé'}`
-    await refreshList({ initial: true })
-    await connectStream()
-  } catch (error) {
-    state.connected = false
-    els.liveDot.dataset.state = 'off'
-    els.planChip.textContent = 'hors ligne'
-    els.connectBox.hidden = false
-    showToast(error.status === 401 ? 'Clé refusée — vérifie la clé API.' : `Connexion impossible : ${error.message}`)
+  els.apiKey.value = ''
+  if (state.demo || credential) return
+  let cleaned = String(key || '').trim()
+  if (PILOT) {
+    if (pairing) return
+    if (!/^\d{8}$/.test(cleaned)) {
+      showToast('Entre les 8 chiffres affichés par le pilote.')
+      els.apiKey.focus()
+      return
+    }
+    const epoch = generation
+    pairing = true
+    els.connectBtn.disabled = true
+    try {
+      const result = await fetch('/v1/pilot/pair', {
+        method:'POST', headers:{'content-type':'application/json'},
+        body: JSON.stringify({code:cleaned}), redirect:'error', cache:'no-store',
+        credentials:'omit', signal:AbortSignal.timeout(5000)
+      })
+      if (epoch !== generation) return
+      if (!result.ok) {
+        showToast(result.status === 401 ? 'Code incorrect.' : 'Tape N dans la fenêtre du pilote pour un nouveau code.')
+        els.apiKey.focus()
+        return
+      }
+      cleaned = (await result.json()).token
+      if (epoch !== generation) return
+    } catch {
+      showToast('Pilote indisponible. Vérifie sa fenêtre.')
+      return
+    } finally { pairing = false; els.connectBtn.disabled = false }
   }
+  if (!/^wsk_[0-9a-f]{10}\.[A-Za-z0-9_-]{24,}$/.test(cleaned)) {
+    showToast('Entre une clé applicative valide.')
+    els.apiKey.focus()
+    return
+  }
+  credential = cleaned
+  lifetime = new AbortController()
+  els.connectBox.hidden = true
+  els.disconnectBtn.hidden = false
+  els.planChip.textContent = 'connexion…'
+  els.footNote.textContent = 'Ouverture du flux…'
+  if (state.panelOpen) els.disconnectBtn.focus()
+  await connectStream()
 }
 
 /* --------------------------------------------------------------- demo mode */
@@ -1064,28 +1511,27 @@ function demoSeed() {
   const now = Date.now()
   return [
     {
-      id: 'ntf_demo_hermes', source: 'hermes', title: 'Audit des crons terminé',
-      body: 'Les vérifications sont passées : 45 règles intactes, 4 routines corrigées. Rapport prêt dans AUDIT_CRONS_20261214.',
-      level: 'success', priority: 6, tags: ['hermes', 'rapport'], data: { session: 'default', chantier: 'crons' },
+      id: 'ntf_demo_hermes', source: 'hermes', title: 'Rapport de démonstration prêt',
+      body: 'Le résumé des tâches de l’atelier est disponible pour révision.',
+      level: 'success', priority: 6, tags: ['hermes', 'rapport'], data: { projet: 'atelier-démo' },
       created_at: new Date(now - 140000).toISOString(), read: true, read_at: new Date(now - 120000).toISOString(), deep_link: null
     },
     {
       id: 'ntf_demo_cline', source: 'cline', title: 'Approbation requise',
-      body: 'Cline demande l’autorisation d’écrire 3 fichiers dans le dépôt FRONTEND-DESIGN_Awen.',
-      level: 'warning', priority: 7, tags: ['cline', 'approbation'], data: { repo: 'FRONTEND-DESIGN_Awen', branche: 'dev/echo-r28' },
-      created_at: new Date(now - 420000).toISOString(), read: true, read_at: null,
-      deep_link: 'https://github.com/kallok-code/WHISPER-ECHO'
+      body: 'Cline attend ton accord pour modifier la maquette de démonstration. La décision se prend dans Cline.',
+      level: 'warning', priority: 7, tags: ['cline', 'approbation'], data: { projet: 'atelier-démo', fichiers: 3 },
+      created_at: new Date(now - 420000).toISOString(), read: true, read_at: null, deep_link: null
     },
     {
-      id: 'ntf_demo_gps', source: 'gps', title: 'GPS · Arrivée au bureau',
-      body: '46.90630, -70.90600 · ±12 m',
-      level: 'info', priority: 5, tags: ['gps', 'arrival'], data: { lat: 46.9063, lon: -70.906, accuracy_m: 12, event: 'arrival' },
+      id: 'ntf_demo_gps', source: 'gps', title: 'GPS · Arrivée simulée',
+      body: 'Le véhicule de démonstration entre dans la zone A.',
+      level: 'info', priority: 5, tags: ['gps', 'arrival'], data: { zone: 'A', event: 'arrival' },
       created_at: new Date(now - 780000).toISOString(), read: true, read_at: null, deep_link: null
     },
     {
-      id: 'ntf_demo_telegram', source: 'telegram', title: 'Telegram · Kevin',
-      body: 'Rappel : valider le design du sonar ce soir.',
-      level: 'info', priority: 5, tags: ['telegram', 'message'], data: { chat_id: 42, kind: 'message' },
+      id: 'ntf_demo_telegram', source: 'telegram', title: 'Telegram · Rappel de l’équipe',
+      body: 'Pense à vérifier la maquette avant la présentation.',
+      level: 'info', priority: 5, tags: ['telegram', 'message'], data: { kind: 'message' },
       created_at: new Date(now - 1200000).toISOString(), read: true, read_at: null, deep_link: null
     }
   ]
@@ -1093,9 +1539,9 @@ function demoSeed() {
 
 function sampleIncoming() {
   const templates = [
-    { source: 'hermes', title: 'Réponse prête', body: 'Le plan complet est disponible dans la console — 3 décisions t’attendent.', level: 'info', data: { session: 'default' } },
-    { source: 'cline', title: 'Commit poussé sur main', body: '8 tests verts, 0 avertissement. Le filtre de notification est actif.', level: 'success', data: { branche: 'main', fichiers: 14 } },
-    { source: 'gps', title: 'GPS · Départ détecté', body: '46.90630, -70.90600 · ±8 m', level: 'info', data: { lat: 46.9063, lon: -70.906, accuracy_m: 8, event: 'departure' } }
+    { source: 'hermes', title: 'Réponse prête', body: 'Le plan de l’atelier de démonstration attend ta relecture.', level: 'info', data: { projet: 'atelier-démo' } },
+    { source: 'cline', title: 'Maquette prête', body: 'La version de démonstration est prête à comparer.', level: 'success', data: { projet: 'atelier-démo' } },
+    { source: 'gps', title: 'GPS · Départ simulé', body: 'Le véhicule de démonstration quitte la zone A.', level: 'info', data: { zone: 'A', event: 'departure' } }
   ]
   const t = templates[state.demoSerial % templates.length]
   const n = {
@@ -1121,47 +1567,101 @@ function freezeEcho() {
   els.beacon.hidden = true
 }
 
+function releaseDemoFlash() {
+  for (const part of els.sonar.querySelectorAll('.ring, .screen-wash')) {
+    part.style.animationDelay = ''
+    part.style.animationPlayState = ''
+  }
+}
+
 function buildSampleBar() {
   const bar = document.createElement('div')
   bar.className = 'sample-bar'
   const label = document.createElement('strong')
-  label.textContent = 'Échantillon design'
+  label.textContent = 'Démo locale'
   bar.append(label)
   const actions = [
     ['Écho flash', () => sampleIncoming()],
-    ['Ouvrir', () => { openPanel(); switchTab('notifications') }],
-    ['Chat', () => { openPanel(); switchTab('chat') }],
-    ['Réinitialiser', () => location.reload()]
+    ['Ouvrir', event => openNotifications(event.currentTarget)],
+    ['Chat', event => { openPanel({ opener: event.currentTarget }); switchTab('chat') }],
+    ['Réinitialiser', resetDemo]
   ]
   for (const [text, handler] of actions) {
     const b = document.createElement('button')
     b.type = 'button'; b.textContent = text; b.addEventListener('click', handler)
     bar.append(b)
   }
+  const preview = document.createElement('button')
+  preview.type = 'button'
+  preview.className = 'preview-material'
+  preview.textContent = 'Aperçu verre'
+  preview.setAttribute('aria-pressed', 'false')
+  preview.addEventListener('click', event => {
+    const show = document.body.dataset.glassPreview !== 'on'
+    if (show) document.body.dataset.glassPreview = 'on'
+    else delete document.body.dataset.glassPreview
+    preview.textContent = show ? 'Style système' : 'Aperçu verre'
+    preview.setAttribute('aria-pressed', String(show))
+    if (show) openNotifications(event.currentTarget)
+  })
+  bar.append(preview)
   document.body.append(bar)
   const hint = document.createElement('p')
   hint.className = 'sample-hint'
   const lead = document.createElement('b')
-  lead.textContent = 'Échantillon design WHISPER-ECHO.'
+  lead.textContent = 'Données fictives.'
   hint.append(lead, document.createTextNode(
-    ' « Écho flash » joue le sonar bleu néon, puis le bouton néon discret apparaît en bas à droite. Rien ne s’ouvre avant ton clic.'
+    ' Clique sur « Écho flash », puis sur le bouton lumineux pour lire l’alerte.'
   ))
   document.body.append(hint)
 }
 
-function setupDemo() {
-  state.demo = true
+function resetDemo() {
+  delete document.body.dataset.glassPreview
+  const preview = document.querySelector('.preview-material')
+  if (preview) {
+    preview.textContent = 'Aperçu verre'
+    preview.setAttribute('aria-pressed', 'false')
+  }
+  for (const timer of [state.demoTimer, state.sonarTimer, state.beaconTimer, state.toastTimer]) clearTimeout(timer)
+  closePanel()
+  els.sonar.classList.remove('is-active')
+  releaseDemoFlash()
+  els.toast.classList.remove('is-visible')
+  els.toast.hidden = true
+  for (const part of [els.toast, els.detailTitle, els.detailSource, els.detailTime, els.detailBody, els.detailData]) {
+    part.textContent = ''
+  }
+  els.detailLink.removeAttribute('href')
+  state.demoSerial = 0
   state.notifications = demoSeed()
   state.known = new Set(state.notifications.map(n => n.id))
   state.chat = [
     { role: 'bot', text: 'WHISPER-ECHO · bot\nÉcris /help pour les commandes.' }
   ]
+  els.chatInput.value = ''
+  switchTab('notifications')
+  backToList()
+  renderChat()
+  syncIndicators()
+}
+
+function setupDemo() {
+  state.demo = true
   els.connectBox.hidden = true
+  els.disconnectBtn.hidden = true
+  els.tabChat.hidden = false
+  // Exemple fixe de la documentation JOYAUX. Aucune mesure de tâche ni lecture réseau.
+  els.demoXp.textContent = 'Exemple fictif · Cristal · 350 XP · 50 % du palier'
+  els.demoXp.hidden = false
+  els.tab.dataset.example = 'joyaux'
+  els.tab.style.setProperty('--xp', '50')
+  els.tab.title = els.demoXp.textContent
   els.planChip.textContent = 'démo'
-  els.liveDot.dataset.state = 'on'
-  els.footNote.textContent = 'Le panneau s’ouvre uniquement au clic'
+  els.liveDot.dataset.state = 'off'
+  els.footNote.textContent = 'Démo locale · alertes fictives'
   buildSampleBar()
-  renderList(); renderChat(); syncIndicators()
+  resetDemo()
 
   const sampleState = (SAMPLE && SAMPLE.state) || params.get('state') || 'idle'
   if (sampleState === 'open') {
@@ -1171,15 +1671,15 @@ function setupDemo() {
     renderList()
     if (cline) openDetail(cline.id, { mark: false })
   } else if (sampleState === 'flash') {
-    setTimeout(() => {
-      state.notifications.slice(0, 1).forEach(n => { state.known.delete(n.id) })
+    state.demoTimer = setTimeout(() => {
       sampleIncoming()
       freezeEcho()
     }, 60)
   } else if (sampleState === 'beacon') {
-    setTimeout(() => {
+    state.demoTimer = setTimeout(() => {
       sampleIncoming()
-      setTimeout(() => { clearTimeout(state.beaconTimer); syncIndicators() }, 80)
+      clearTimeout(state.beaconTimer)
+      state.beaconTimer = setTimeout(syncIndicators, 80)
     }, 60)
   } else if (sampleState === 'chat') {
     openPanel({ focus: false })
@@ -1194,10 +1694,12 @@ els.tab.addEventListener('click', () => {
   if (state.panelOpen) closePanel({ focusTab: true })
   else openPanel()
 })
-els.beacon.addEventListener('click', event => { event.stopPropagation(); openPanel() })
+els.beacon.addEventListener('click', event => { event.stopPropagation(); openNotifications(els.beacon) })
 els.close.addEventListener('click', () => closePanel({ focusTab: true }))
 els.tabNotifications.addEventListener('click', () => switchTab('notifications'))
-els.tabChat.addEventListener('click', () => switchTab('chat'))
+els.tabChat.addEventListener('click', () => switchTab('chat', { focusInput: false }))
+els.tabChat.addEventListener('keydown', navigateTabs)
+els.tabNotifications.addEventListener('keydown', navigateTabs)
 els.markAll.addEventListener('click', markAllRead)
 els.detailBack.addEventListener('click', backToList)
 els.detailRead.addEventListener('click', () => { if (state.detailId) markRead(state.detailId) })
@@ -1210,6 +1712,7 @@ els.chatForm.addEventListener('submit', event => {
   sendChat(text)
 })
 
+els.disconnectBtn.addEventListener('click', () => disconnect())
 els.connectBtn.addEventListener('click', () => connectWithKey(els.apiKey.value))
 els.apiKey.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); connectWithKey(els.apiKey.value) } })
 
@@ -1228,28 +1731,33 @@ document.addEventListener('pointerdown', event => {
 if (FORCE_DEMO) {
   setupDemo()
 } else {
-  try { state.key = localStorage.getItem(STORAGE_KEY) || '' } catch { state.key = '' }
-  els.connectBox.hidden = Boolean(state.key)
-  if (state.key) connectWithKey(state.key)
-  else { els.liveDot.dataset.state = 'off'; els.planChip.textContent = 'hors ligne' }
+  // Écarter l’ancienne clé sans la lire. Aucun stockage nécessaire pour cette version.
+  try { localStorage.removeItem('whisper-echo.key') } catch { /* stockage bloqué */ }
+  els.apiKey.value = ''
+  els.connectBox.hidden = false
+  els.disconnectBtn.hidden = true
+  els.markAll.hidden = true
+  els.tabChat.hidden = true
+  els.demoXp.hidden = true
+  els.liveDot.dataset.state = 'off'
+  els.planChip.textContent = 'hors ligne'
+  if (PILOT) {
+    els.apiKey.placeholder = 'Code à 8 chiffres'
+    els.apiKey.setAttribute('aria-label','Code du pilote à 8 chiffres')
+    els.apiKey.inputMode = 'numeric'
+    els.apiKey.maxLength = 8
+    els.footNote.textContent = SESSION_NOTE
+    els.planChip.textContent = 'Pilote local'
+    openPanel()
+    els.apiKey.focus()
+  }
+  window.addEventListener('pagehide', () => disconnect({ focus: false }))
 }
 
-async function chargerXp() {
-  try {
-    const r = await fetch('/xp.json', { cache: 'no-store' })
-    if (!r.ok) return
-    const xp = await r.json()
-    const pct = Math.max(0, Math.min(100, Number(xp.pct) || 0))
-    els.tab.style.setProperty('--xp', String(pct))
-    if (xp.xp_texte) els.tab.title = `${xp.xp_texte} — ${pct} %`
-  } catch { /* échantillon autonome / hors ligne : silencieux */ }
-}
-chargerXp()
-
-window.__whisper = {
+window.__whisper = state.demo ? {
   state, handleIncoming, triggerEcho, openPanel, closePanel, switchTab, openDetail,
   sampleIncoming, freezeEcho, syncIndicators, renderList
-}
+} : { state }
 
   </script>
 </body>

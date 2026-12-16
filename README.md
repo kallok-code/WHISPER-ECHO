@@ -1,150 +1,68 @@
-# WHISPER·ECHO
+# WHISPER·ECHO · 1.2.0-rc.5
 
-**L'écho discret de Libellule ECO.** Un front indépendant pour les notifications : Hermes → toi, Cline → toi, GPS → toi, Telegram → toi.
-Une notification arrive : un **flash sonar bleu néon** traverse l'écran, puis un **bouton néon discret** apparaît en bas à droite. Rien ne s'ouvre avant ton clic. Au clic, un **brouillard de verre (glassmorphism)** montre les détails.
-API marché **premium** (plans, quotas, SSE, webhooks signés, OpenAPI 3.1), modules **FORGE AWEN**, zéro dépendance npm, Node ≥ 24.
+**Une boîte de notifications locale pour Windows.** Quand une tâche se termine, un flash discret apparaît dans la page. Le bouton lumineux donne accès aux messages non lus. Tu choisis quand consulter les détails, marquer une alerte comme lue ou la rejeter.
 
-> **Indépendant** : ce dépôt est une version autonome, il ne charge ni ne modifie `FRONTEND-DESIGN_Awen`. Un pont vers l'ancienne interface reste possible par webhook ou SSE.
+Cette préversion fonctionne avec une seule instance par base SQLite. Pour un premier essai, tu peux utiliser la démo sans installation ou lancer le pilote avec Node.js 24 ou plus récent. Aucun paquet npm tiers ni compte externe n’est requis pour ces deux parcours.
 
-![Écho flash sonar](samples/screenshots/02-echo-flash-sonar.png)
+> **Déjà en 1.1.2 ?** Avant d’ouvrir une ancienne base, lis les [consignes de migration](#passer-de-112-à-cette-préversion).
 
-## Échantillon de design à valider
+## Découvrir le panneau sans installer de serveur
 
-Ouvre **`samples/whisper-design-sample.html`** (un seul fichier, aucune installation) ou lance le serveur et ouvre `http://127.0.0.1:8788/`.
+Télécharge et extrais le dépôt, puis ouvre [whisper-design-sample.html](samples/whisper-design-sample.html) dans ton navigateur. Les alertes et la progression affichées sont fictives. La démo fonctionne hors ligne.
 
-| Bouton d'échantillon | Effet |
-| --- | --- |
-| Écho flash | Joue le sonar bleu néon puis fait apparaître le bouton néon discret |
-| Ouvrir | Ouvre le panneau de verre (détails) |
-| Chat | Ouvre le chatbot façon Telegram |
-| Réinitialiser | Recharge l'état de repos |
+1. Choisis **Écho flash** en gardant le panneau fermé. Clique sur le bouton lumineux, puis sur une alerte pour lire son détail.
+2. Dans **Chat**, essaie `/echo Essai` et `/list`. Les commandes agissent sur les exemples de la page.
+3. Essaie **Aperçu verre**, puis **Style système** pour rétablir tes préférences. **Réinitialiser** ramène les exemples de départ.
 
-Captures : `samples/screenshots/01-repos.png`, `02-echo-flash-sonar.png`, `03-bouton-neon-discret.png`, `04-panneau-verre-details.png`, `05-chat-telegram.png` (+ `06-live-api-beacon.png`, preuve live API → SSE).
-États URL : `?state=idle|flash|beacon|open|chat`. Détail du langage visuel : [docs/DESIGN_WHISPER.md](docs/DESIGN_WHISPER.md). Preuves et limites : [docs/QUALITY.md](docs/QUALITY.md).
+## Ouvrir une boîte locale sous Windows
 
-## Démarrage
+Choisis un dossier privé, local et sans synchronisation. Vérifie que `node --version` indique au moins la version 24. Choisis le lancement qui correspond à ton téléchargement.
 
-```sh
-# Node.js 24+ requis. Aucune dépendance.
-node src/cli.mjs
-# → {"service":"whisper-echo","version":"1.0.0","url":"http://127.0.0.1:8788", ...}
+**Archive portable Windows** — Extrais toute l’archive, puis double-clique sur `Ouvrir-Whisper.cmd`. Le [guide du pilote](docs/PILOTE.md) décrit aussi la vérification et le retrait du dossier portable.
+
+**Code source GitHub** — Ouvre PowerShell dans le dossier qui contient `package.json` et lance cette commande. Elle utilise les fichiers du dépôt et conserve ton profil dans le dossier de données local de ton compte Windows.
+
+```powershell
+node scripts/ouvrir-pilote.mjs
 ```
 
-Au premier démarrage, une clé admin est écrite dans `data/admin.key` (ou utilise `WHISPER_ADMIN_KEY`). Émets tes clés :
+Les deux modes de lancement utilisent des dossiers de profil distincts. Pour retrouver ta boîte, reprends le même mode et le même dossier.
 
-```sh
-ADMIN=$(cat data/admin.key)
-curl -sS -X POST http://127.0.0.1:8788/v1/admin/keys \
-  -H "Authorization: Bearer $ADMIN" -H 'content-type: application/json' \
-  -d '{"name":"hermes","plan":"pro"}'
-# → { "token": "wsk_…", "key": {...} }   (token révélé une seule fois)
-```
+1. Garde la fenêtre de commande ouverte. Si le navigateur ne s’ouvre pas, suis le lien local affiché dans cette fenêtre.
+2. Saisis le code à usage unique dans la page et choisis **Connecter**. Si le code a expiré ou si tu recharges la page, tape **N** puis Entrée dans la fenêtre de commande.
+3. Ferme le panneau avec Échap. Tape **T** puis Entrée dans la fenêtre de commande. Dans le navigateur, ouvre le bouton lumineux et retrouve **Essai du pilote**.
+4. Tape **Q** puis Entrée pour arrêter le pilote. Relance-le et utilise le nouveau code pour retrouver les messages encore disponibles.
 
-Puis dans l'interface, clique le bouton flottant et colle la clé `wsk_…` dans « Connecter ». Le flux SSE s'ouvre, un écho créé par API déclenche le sonar.
+Fermer le panneau conserve la session. **Déconnecter** coupe le flux et vide la page. La clé reste en mémoire le temps de la session. Le redémarrage et toute nouvelle association réussie remplacent l’ancien accès.
 
-```sh
-# Créer un écho
-export WHISPER_KEY="wsk_…"
-curl -sS -X POST http://127.0.0.1:8788/v1/notifications \
-  -H "Authorization: Bearer $WHISPER_KEY" -H 'content-type: application/json' \
-  -d '{"title":"Audit terminé","body":"45 règles intactes.","source":"hermes","level":"success"}'
+## Suivre une tâche Hermes
 
-# Ingestion par modules
-curl -sS -X POST http://127.0.0.1:8788/v1/ingest/gps \
-  -H "Authorization: Bearer $WHISPER_KEY" -H 'content-type: application/json' \
-  -d '{"lat":46.9063,"lon":-70.906,"event":"arrival","label":"Bureau"}'
+Le pilote fonctionne sans Hermes. La commande **H** lance un essai volontaire dans un profil temporaire avec les [prérequis locaux](docs/PILOTE.md#essai-hermes-volontaire). Pour suivre les tâches habituelles, consulte le [guide de connexion et de retrait](docs/QUOTIDIEN.md). Le script Python de liaison pour Windows est facultatif. Tu n’as aucune clé à saisir dans Hermes. Le dépôt ne fournit aucun profil personnel ni configuration Hermes prête à activer.
 
-curl -sS -X POST http://127.0.0.1:8788/v1/ingest/hermes \
-  -H "Authorization: Bearer $WHISPER_KEY" -H 'content-type: application/json' \
-  -d '{"title":"Hermes","message":"Rapport prêt.","level":"info"}'
+Les phases du tour et leurs identifiants pseudonymes passent par une file SQLite locale dédiée. Le pilote importe les signaux disponibles au démarrage puis pendant son fonctionnement. Le texte de la conversation reste exclu. La file a une durée de conservation et une capacité limitées. Une longue interruption peut donc créer des trous dans l’historique.
 
-curl -sS -X POST http://127.0.0.1:8788/v1/chat \
-  -H "Authorization: Bearer $WHISPER_KEY" -H 'content-type: application/json' \
-  -d '{"message":"/echo Bonjour"}'
-```
+## Brancher une application à l’API
 
-Démo avec échos préremplis : `node scripts/seed_demo.mjs` (écrit dans `data/whisper.db`, jamais commité).
+Le serveur standard utilise une base et des clés distinctes du pilote. Depuis la racine du dépôt, lance `node src/cli.mjs`. Par défaut, le serveur écoute sur `127.0.0.1:8788`. Ouvre `http://127.0.0.1:8788/ready` pour vérifier la base et les modules chargés. Arrête le serveur avec Ctrl+C.
 
-## Ce que fait le produit
+- Suis le [guide de l’API](docs/API.md) pour créer une clé applicative adaptée, envoyer un message et le relire. Garde la clé d’administration hors du navigateur.
+- Les [adaptateurs](docs/MODULES_FORGE_AWEN.md) prennent en charge Hermes, Cline, GPS et Telegram. Le contenu envoyé directement à l’API dépend de l’application qui l’émet.
+- Le [guide d’exploitation](docs/OPERATIONS.md) couvre les destinations HTTPS autorisées, la rétention et les échecs de livraison. Les webhooks sortants sont bloqués par défaut.
 
-1. **Écho flash** — à chaque notification reçue en SSE : 3 anneaux concentriques bleu néon partent du bouton en bas à droite + une lavasse lumineuse à l'écran. Couleur selon le niveau (`info` bleu, `success` menthe, `warning` ambre, `critical` rouge). Non bloquant (`pointer-events:none`), annulé automatiquement.
-2. **Bouton néon discret** — n'apparaît qu'après le flash ; capsule de verre de 30 px avec un cœur lumineux et le compte des non-lus. Un seul indicateur à la fois (le badge du bouton flottant est réservé au panneau ouvert).
-3. **Panneau de verre** — ne s'ouvre **que sur clic** (bouton néon ou bulle flottante). Liste, détail, données JSON, lien profond, « Marquer lu », « Rejeter ». Fermeture : ×, Échap, clic à l'extérieur.
-4. **Chat** — onglet « Chat » façon Telegram pour les commandes du bot : `/help`, `/status`, `/list`, `/read <id>`, `/echo <texte>`, `/stats`.
+## Passer de 1.1.2 à cette préversion
 
-## API marché premium
+Ces étapes concernent la base du serveur standard. L’ouverture d’un profil pilote neuf laisse cette base à part.
 
-| Plan | Prix indicatif CAD/mois | Échos/mois | Débit/min | Rétention | Webhooks |
-| --- | ---: | ---: | ---: | ---: | --- |
-| free · Découverte | 0 | 200 | 30 | 7 j | non |
-| pro · Pro | 12 | 5 000 | 120 | 30 j | oui |
-| business · Business | 49 | 50 000 | 600 | 90 j | oui |
-| premium · Premium | 149 | 500 000 | 3 000 | 365 j | oui |
+1. Arrête l’ancien serveur et conserve une [sauvegarde vérifiée](docs/RECOVERY.md) hors du dépôt. Protège séparément la configuration et la clé d’administration.
+2. Répète la [migration SQLite](docs/MIGRATIONS.md) sur une copie isolée. Contrôle les échéances reconstituées avant de lancer le moteur. Il purge les messages expirés et leurs livraisons associées dès le démarrage.
+3. Vérifie les [droits](docs/API.md#portées-des-clés-applicatives) et les [règles de rejeu](docs/API.md#rejeu) des clients. La consultation des compteurs exige la lecture. Réautorise uniquement les [destinations de webhooks](docs/OPERATIONS.md#destinations-des-webhooks) nécessaires.
+4. Vérifie la liste, la réception d’un message et le compteur mensuel avant la reprise. Pour revenir en arrière, conserve la version précédente et restaure sa sauvegarde dans un dossier séparé. La restauration en quarantaine neutralise les accès et les destinations.
 
-Catalogue live : `GET /v1/plans`. En-têtes de contrat : `X-RateLimit-*`, `X-Quota-*`, `Retry-After` sur `429`, `402 quota_exceeded` avec détails. Webhooks signés `X-Whisper-Signature: t=…,v1=HMAC-SHA256(secret, t+"."+body)`. Clés hachées en SHA-256, jamais stockées en clair. Détail complet : [docs/API.md](docs/API.md) · [docs/MARKET_API_PREMIUM.md](docs/MARKET_API_PREMIUM.md) · [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+## Limites et vérification
 
-### Surface API (v1)
+- Le pilote utilise un port temporaire sur la boucle locale. Il laisse l’administration, Telegram et les webhooks sortants désactivés. La notification apparaît dans la page du navigateur. Une [fenêtre Windows facultative](modules/popup-awen-echo/README.md) existe séparément.
+- Les bases et les sauvegardes ne sont pas chiffrées par WHISPER. Protège les dossiers et ne diffuse jamais un profil utilisé, un code, une clé ou une capture contenant des données privées.
+- Une seule instance par base est prise en charge. Les tickets de flux et les limites de débit vivent en mémoire. Le catalogue de forfaits ne déclenche aucun paiement. Cette préversion ne garantit ni disponibilité ni fonctionnement en hébergement public.
+- Pour contrôler la copie locale, lance `npm run check` puis `npm test` à la racine. Les [essais complémentaires](docs/QUALITY.md) couvrent le navigateur, la reprise et l’endurance. Consulte aussi les [mesures de sécurité](docs/SECURITY.md) et le [journal des versions](CHANGELOG.md).
 
-| Méthode | Route | Rôle |
-| --- | --- | --- |
-| GET | `/health`, `/ready`, `/openapi.json`, `/docs` | Public |
-| GET | `/v1/plans` | Catalogue marché |
-| POST/GET | `/v1/notifications` | Créer (idempotence `Idempotency-Key`), lister (curseur, filtres) |
-| GET/PATCH/DELETE | `/v1/notifications/{id}` | Détail, lu/rejet, rejet doux |
-| POST | `/v1/notifications/read-all` | Tout lu |
-| POST | `/v1/stream/ticket` → `GET /v1/stream?ticket=…` | SSE temps réel (ticket usage unique 60 s) |
-| POST | `/v1/ingest/{hermes|cline|gps|telegram}` | Adaptateurs FORGE AWEN |
-| POST | `/v1/chat` | Chatbot façon Telegram |
-| GET/POST/DELETE | `/v1/webhooks` | Webhooks signés (Pro+) |
-| POST | `/v1/hooks/telegram` | Webhook Bot API (secret header vérifié) |
-| GET/POST | `/v1/admin/keys`, `.../{id}/revoke`, `.../{id}/plan` | Admin : émettre, révoquer, changer de plan |
-
-## Modules FORGE AWEN
-
-`modules/registry.json` (`forge-awen.modules.v1`) déclare des modules autonomes avec `module.json` (nom, version, kind, entry, capacités) :
-
-| Module | Kind | Rôle |
-| --- | --- | --- |
-| `hermes` | adapter | Message Hermes → notification |
-| `cline` | adapter | Tâche/résultat/erreur Cline → notification (niveau déduit du type) |
-| `gps` | adapter | Position, arrivée, départ, geofence, SOS → notification |
-| `telegram` | adapter | Update Bot API normalisé + `sendMessage` optionnel |
-| `telegram-chatbot` | chatbot | Commandes `/help /status /list /read /echo /stats` |
-
-Convention, ajout d'un module : [docs/MODULES_FORGE_AWEN.md](docs/MODULES_FORGE_AWEN.md). Assimilation Telegram (scan + étude + choix) : [docs/ASSIMILATION_TELEGRAM.md](docs/ASSIMILATION_TELEGRAM.md).
-
-## Configuration
-
-| Variable | Défaut | Rôle |
-| --- | --- | --- |
-| `WHISPER_PORT` | `8788` | Port HTTP (écoute `127.0.0.1` par défaut) |
-| `WHISPER_HOST` | `127.0.0.1` | Interface d'écoute (ne pas exposer sans TLS/reverse proxy) |
-| `WHISPER_DATA_DIR` | `./data` | Dossier de données (SQLite, clé admin) |
-| `WHISPER_DB` | `data/whisper.db` | Base SQLite (WAL) |
-| `WHISPER_ADMIN_KEY` | fichier `data/admin.key` | Clé admin `wadm_…` |
-| `WHISPER_CORS_ORIGINS` | vide | Origines tierces autorisées (virgules) — même origine toujours acceptée |
-| `WHISPER_TELEGRAM_SECRET` | vide | Secret du webhook Telegram (`X-Telegram-Bot-Api-Secret-Token`) |
-| `WHISPER_TELEGRAM_KEY` | vide | Clé API `wsk_…` propriétaire des échos Telegram (scope `notify:write`) |
-
-## Tests et vérifications
-
-```sh
-npm test          # node --test test/*.test.mjs — 14 tests, 1 fichier par surface
-npm run check     # syntaxe, JSON, registre, fichiers requis, aucun secret en dur
-npm run sample    # reconstruit samples/whisper-design-sample.html
-```
-
-Preuves : [docs/QUALITY.md](docs/QUALITY.md) (ce qui est mesuré, ce qui ne l'est pas).
-
-## Limites connues
-
-- **Aucun paiement réel** : `billing: monthly_manual`, prix indicatifs, changement de plan par l'admin. Pas de Stripe/checkout.
-- **Boucle locale par défaut** : pas de TLS intégré ni de multi-tenant dur ; pour Internet, mettre derrière un reverse proxy TLS.
-- **Le stockage des clés de navigateur** est `localStorage` (poste local, clé révocable).
-- **Pas de push OS natif** (Windows toast) : la surface livrée est web/overlay SSE ; un hôte WPF/WebView2 peut charger `?overlay=1`.
-- **Telegram** : webhook entrant implémenté et testé hors réseau ; l'envoi sortant `sendMessage` est fourni comme module (token jamais dans le dépôt), non activé par défaut.
-- Le design est un **échantillon à valider par Kevin** ; toute retouche visuelle est une itération sur `public/` + `npm run sample`.
-
-## Licence
-
-MIT — Kevin Thibault, Libellule ECO.
+[Licence MIT](LICENSE)

@@ -18,6 +18,9 @@ modules/
   chatbot/
     module.json
     chatbot.mjs
+  joyaux-awen-primal/
+    module.json
+    joyaux.mjs
 ```
 
 ## `registry.json`
@@ -31,7 +34,8 @@ modules/
     { "id": "adapter-cline", "path": "adapters/cline" },
     { "id": "adapter-gps", "path": "adapters/gps" },
     { "id": "adapter-telegram", "path": "adapters/telegram" },
-    { "id": "chatbot-telegram-style", "path": "chatbot" }
+    { "id": "chatbot-telegram-style", "path": "chatbot" },
+    { "id": "joyaux-awen-primal", "path": "joyaux-awen-primal" }
   ]
 }
 ```
@@ -40,7 +44,7 @@ modules/
 
 | Champ | Requis | Rôle |
 | --- | --- | --- |
-| `name` | oui | identifiant unique (doit correspondre à `id` si `registry.json` porte un `name`) |
+| `name` | oui | nom unique, identique au champ `name` du registre si ce dernier est présent |
 | `version` | oui | SemVer (`1.0.0`) |
 | `kind` | oui | `adapter`, `chatbot` ou `surface` (surface = logique pure exposée, ex. `joyaux-awen-primal`) |
 | `entry` | oui | fichier ESM, **à l'intérieur** du dossier du module |
@@ -97,6 +101,8 @@ Un seul module chatbot est actif (le premier de kind `chatbot` ou de path `chatb
 | telegram | adapter | `ingest:telegram`, `telegram:sendMessage` | `modules/adapters/telegram/adapter.mjs` |
 | telegram-chatbot | chatbot | `chat:commands`, `ui:telegram-style` | `modules/chatbot/chatbot.mjs` |
 | joyaux-awen-primal | surface | `xp:paliers`, `xp:popup`, `awen:joyaux` | `modules/joyaux-awen-primal/joyaux.mjs` |
+
+L’[observateur Hermes](../integrations/hermes/whisper-echo/) et le [pont de suivi](../modules/popup-awen-echo/README.md) sont facultatifs et distincts des six modules du registre.
 
 ## Règles
 

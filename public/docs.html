@@ -2,86 +2,101 @@
 <html lang="fr-CA">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>WHISPER-ECHO — API & modules</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#050b12">
+  <meta name="description" content="Guide de l’API locale WHISPER-ECHO. Crée une clé de test, envoie une notification et vérifie sa lecture avec PowerShell.">
+  <title>API locale et notifications · WHISPER-ECHO</title>
   <link rel="stylesheet" href="/whisper.css">
-  <style>
-    body { overflow: auto; }
-    .doc { position: relative; z-index: 1; max-width: 860px; margin: 0 auto; padding: 84px 24px 80px; }
-    .doc h1 { font-size: 26px; letter-spacing: .04em; margin: 0 0 8px; }
-    .doc h2 { font-size: 15px; margin: 34px 0 10px; letter-spacing: .06em; text-transform: uppercase; color: var(--neon-2); }
-    .doc p, .doc li { color: var(--ink-soft); font-size: 13.5px; line-height: 1.7; }
-    .doc code, .doc pre { font-family: var(--mono); font-size: 12px; color: #bfe6f7; }
-    .doc pre { background: rgba(4, 13, 22, .6); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; overflow: auto; }
-    .doc .card { background: rgba(10, 27, 40, .52); border: 1px solid var(--line); border-radius: 18px; padding: 16px 20px; margin: 14px 0; }
-    .doc a { color: var(--neon); }
-    .doc table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-    .doc th, .doc td { text-align: left; padding: 8px 10px; border-bottom: 1px solid rgba(150, 224, 255, .1); color: var(--ink-soft); }
-    .doc th { color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; }
-    .kbd { font-family: var(--mono); font-size: 11px; color: var(--neon-2); background: rgba(87, 215, 255, .07); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; }
-  </style>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="/manifest.webmanifest">
 </head>
-<body>
+<body class="docs-page">
   <div class="backdrop" aria-hidden="true"><span class="glow glow-a"></span><span class="glow glow-b"></span><span class="veil"></span></div>
-  <main class="doc">
-    <h1>WHISPER<span class="brand-sep">·</span>ECHO — API marché premium</h1>
-    <p>Écho flash sonar, brouillard discret, notifications Hermes / Cline / GPS / Telegram. Spécification machine : <a href="/openapi.json">/openapi.json</a>.</p>
+  <main class="doc" id="haut">
+    <nav aria-label="Documentation">
+      <a class="doc-home" href="/"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">WHISPER<span class="brand-sep">·</span>ECHO</span></a>
+      <a href="#routes">Routes et droits</a>
+      <a href="/openapi.json">OpenAPI 3.1</a>
+    </nav>
+    <header>
+      <span class="doc-label">API locale · v1</span>
+      <h1>Ta première notification</h1>
+      <p>Crée une clé de test, envoie un message et relis son titre. Il te faut Node.js 24 ou plus récent et deux fenêtres PowerShell ouvertes dans le dossier qui contient <code>package.json</code>.</p>
+      <p>Ce parcours utilise le <strong>serveur standard</strong> avec ses réglages par défaut. Le pilote Windows a sa propre boîte et son code à usage unique. Si tu utilises le pilote, suis plutôt le lien de sa console et tape <strong>T</strong> puis Entrée pour créer un exemple.</p>
+    </header>
 
-    <h2>Démarrage</h2>
-    <div class="card">
-      <pre>WHISPER_ADMIN_KEY="wadm_…" node src/cli.mjs
-# puis émettre une clé :
-curl -sS -X POST http://127.0.0.1:8788/v1/admin/keys \
-  -H "Authorization: Bearer $WHISPER_ADMIN_KEY" -H 'content-type: application/json' \
-  -d '{"name":"hermes","plan":"pro"}'</pre>
-      <p>Le serveur écrit une clé admin dans <code>data/admin.key</code> si <code>WHISPER_ADMIN_KEY</code> n’est pas fourni. Port par défaut : <span class="kbd">8788</span>, boucle locale seulement.</p>
-    </div>
+    <h2>Essai avec PowerShell</h2>
+    <section class="card">
+      <span class="doc-label">Terminal 1</span>
+      <h3>Démarrer le serveur</h3>
+      <p>Utilise une copie de test dans un dossier privé. Si tu as déjà lancé le serveur standard, laisse-le tourner. Sinon, exécute cette commande et garde la fenêtre ouverte.</p>
+      <pre><code>node src/cli.mjs</code></pre>
+      <p>À l’adresse <code>http://127.0.0.1:8788</code>, vérifie que <a href="/ready">/ready</a> indique <code>ready</code>. Avec la configuration par défaut, le serveur crée ou relit <code>data/admin.key</code>. Garde cette clé hors du navigateur.</p>
+    </section>
+    <section class="card">
+      <span class="doc-label">Terminal 2</span>
+      <h3>Émettre une clé, écrire et relire</h3>
+      <p>Dans la seconde fenêtre, exécute le bloc entier depuis le même dossier. La clé applicative autorise seulement la lecture et l’écriture. Le résultat attendu est <strong>Essai local</strong>. Les clés restent dans les variables du terminal.</p>
+      <pre><code>$base = 'http://127.0.0.1:8788'
+$post = @{ Method = 'Post'; ContentType = 'application/json' }
+$admin = @{ Authorization = 'Bearer ' + (Get-Content -Raw ./data/admin.key).Trim() }
+$spec = '{"name":"essai-local","scopes":["notify:write","notify:read"]}'
+$key = Invoke-RestMethod @post -Uri "$base/v1/admin/keys" -Headers $admin -Body $spec
+$app = @{ Authorization = 'Bearer ' + $key.token }
+$body = '{"title":"Essai local"}'
+$msg = Invoke-RestMethod @post -Uri "$base/v1/notifications" -Headers $app -Body $body
+(Invoke-RestMethod -Uri "$base/v1/notifications/$($msg.id)" -Headers $app).title</code></pre>
+    </section>
+    <section class="card">
+      <span class="doc-label">Terminal 2 · même fenêtre</span>
+      <h3>Révoquer la clé de test</h3>
+      <p>Cette commande retire l’accès de la clé que tu viens de créer. Le message reste dans la base jusqu’à son expiration.</p>
+      <pre><code>Invoke-RestMethod @post -Uri "$base/v1/admin/keys/$($key.key.id)/revoke" -Headers $admin -Body '{}' | Out-Null
+Remove-Variable admin, app, key, msg, spec, body, post, base</code></pre>
+      <p>Quand tu as terminé, retourne au premier terminal et appuie sur <kbd>Ctrl+C</kbd> pour arrêter le serveur.</p>
+    </section>
 
-    <h2>Endpoints</h2>
-    <table>
-      <tr><th>Méthode</th><th>Route</th><th>Rôle</th></tr>
-      <tr><td>GET</td><td><code>/health</code> · <code>/ready</code> · <code>/openapi.json</code></td><td>Public</td></tr>
-      <tr><td>GET</td><td><code>/v1/plans</code></td><td>Catalogue marché des plans</td></tr>
-      <tr><td>POST / GET</td><td><code>/v1/notifications</code></td><td>Créer (idempotence via <code>Idempotency-Key</code>) / lister</td></tr>
-      <tr><td>GET / PATCH / DELETE</td><td><code>/v1/notifications/&lt;id&gt;</code></td><td>Détail · lu/rejet · rejet doux</td></tr>
-      <tr><td>POST</td><td><code>/v1/notifications/read-all</code></td><td>Tout marquer lu</td></tr>
-      <tr><td>POST</td><td><code>/v1/stream/ticket</code> → <code>GET /v1/stream?ticket=…</code></td><td>SSE temps réel (ticket à usage unique, 60 s)</td></tr>
-      <tr><td>POST</td><td><code>/v1/ingest/:adapter</code></td><td>Modules : <code>hermes</code>, <code>cline</code>, <code>gps</code>, <code>telegram</code></td></tr>
-      <tr><td>POST</td><td><code>/v1/chat</code></td><td>Chatbot façon Telegram (<code>/help</code>, <code>/list</code>, <code>/read</code>, <code>/echo</code>)</td></tr>
-      <tr><td>GET / POST / DELETE</td><td><code>/v1/webhooks</code></td><td>Webhooks signés HMAC (plan Pro+)</td></tr>
-      <tr><td>POST</td><td><code>/v1/hooks/telegram</code></td><td>Webhook Bot API (secret header vérifié)</td></tr>
-      <tr><td>GET / POST</td><td><code>/v1/admin/keys</code> · .../revoke · .../plan</td><td>Clé admin : émettre, révoquer, changer de plan</td></tr>
-    </table>
+    <h2 id="routes">Routes et droits</h2>
+    <p>Pour les requêtes authentifiées, utilise <code>Authorization: Bearer &lt;clé&gt;</code> ou <code>X-API-Key</code>. Précise les droits dans <code>scopes</code> à la création. Si tu omets ce champ, la clé reçoit tous les droits applicatifs.</p>
+    <dl>
+      <div><dt>GET <code>/health</code> · <code>/ready</code></dt><dd>Vérifier le processus, la base et les modules. Accès public.</dd></div>
+      <div><dt>GET <code>/openapi.json</code> · <code>/v1/plans</code></dt><dd>Consulter le contrat de cette instance et le <a href="/v1/plans">catalogue indicatif en dollars canadiens</a>.</dd></div>
+      <div><dt>GET <code>/v1/me</code></dt><dd>Consulter l’identité et le plan de la clé active.</dd></div>
+      <div><dt>GET <code>/v1/usage</code> · <code>/v1/stats</code></dt><dd>Consulter la consommation ou les statistiques avec <code>notify:read</code>.</dd></div>
+      <div><dt>POST · GET <code>/v1/notifications</code></dt><dd>Créer avec <code>notify:write</code> ou lister avec <code>notify:read</code>.</dd></div>
+      <div><dt>GET · PATCH · DELETE <code>/v1/notifications/{id}</code></dt><dd>Lire le détail avec le droit de lecture. Modifier ou rejeter demande aussi l’écriture.</dd></div>
+      <div><dt>POST <code>/v1/notifications/read-all</code></dt><dd>Tout marquer comme lu avec les deux droits.</dd></div>
+      <div><dt>POST <code>/v1/ingest/{adapter}</code></dt><dd>Envoyer un événement à <code>hermes</code>, <code>cline</code>, <code>gps</code> ou <code>telegram</code> avec <code>notify:write</code>.</dd></div>
+      <div><dt>POST <code>/v1/stream/ticket</code></dt><dd>Obtenir un ticket de flux avec <code>notify:read</code> et <code>stream</code>.</dd></div>
+      <div><dt>GET <code>/v1/stream</code></dt><dd>Ouvrir le flux SSE avec <code>?ticket=…</code>. Le ticket est valable 60 secondes et utilisable une seule fois.</dd></div>
+      <div><dt>POST <code>/v1/chat</code></dt><dd>Le droit <code>chat</code> donne accès à <code>/help</code>. Pour <code>/list</code>, ajoute la lecture. Pour <code>/echo</code>, ajoute l’écriture. Pour <code>/read</code>, ajoute les deux.</dd></div>
+      <div><dt>GET · POST <code>/v1/webhooks</code></dt><dd>Lister ou créer avec <code>webhooks:write</code>. La création exige un plan Pro ou supérieur et une destination HTTPS autorisée.</dd></div>
+      <div><dt>DELETE <code>/v1/webhooks/{id}</code></dt><dd>Retirer une destination avec <code>webhooks:write</code>.</dd></div>
+      <div><dt>POST <code>/v1/hooks/telegram</code></dt><dd>Récepteur facultatif protégé par <code>X-Telegram-Bot-Api-Secret-Token</code>. La clé configurée doit pouvoir écrire.</dd></div>
+      <div><dt>GET · POST <code>/v1/admin/keys</code></dt><dd>L’administration peut lister ou émettre les clés. Le secret est transmis une seule fois à l’émission.</dd></div>
+      <div><dt>POST <code>/v1/admin/keys/{id}/rotate</code></dt><dd>Renouveler le secret en conservant la boîte. La grâce facultative va de 0 à 300 secondes, sans grâce par défaut.</dd></div>
+      <div><dt>POST <code>/v1/admin/keys/{id}/plan</code></dt><dd>Changer le plan de la clé. Aucun paiement automatique.</dd></div>
+      <div><dt>POST <code>/v1/admin/keys/{id}/revoke</code></dt><dd>Révoquer la clé, y compris son ancien secret en période de grâce.</dd></div>
+    </dl>
 
-    <h2>Exemples</h2>
-    <div class="card">
-      <pre># Créer un écho (Hermes)
-curl -sS -X POST http://127.0.0.1:8788/v1/notifications \
-  -H "Authorization: Bearer $WHISPER_KEY" -H 'content-type: application/json' \
-  -H 'Idempotency-Key: audit-crons-14' \
-  -d '{"title":"Audit terminé","body":"45 règles intactes.","source":"hermes","level":"success"}'
-
-# Ingest GPS
-curl -sS -X POST http://127.0.0.1:8788/v1/ingest/gps \
-  -H "Authorization: Bearer $WHISPER_KEY" -H 'content-type: application/json' \
-  -d '{"lat":46.9063,"lon":-70.906,"event":"arrival","label":"Bureau"}'
-
-# Chat
-curl -sS -X POST http://127.0.0.1:8788/v1/chat \
-  -H "Authorization: Bearer $WHISPER_KEY" -H 'content-type: application/json' \
-  -d '{"message":"/echo Bonjour"}'</pre>
-    </div>
-
-    <h2>Plans & en-têtes</h2>
-    <p>Le catalogue <code>/v1/plans</code> porte les quotas mensuels, la limite par minute, la rétention, les fonctionnalités et le prix indicatif (CAD). Chaque réponse authentifiée expose <span class="kbd">X-RateLimit-Limit</span>, <span class="kbd">X-RateLimit-Remaining</span>, <span class="kbd">X-Quota-Limit</span>, <span class="kbd">X-Quota-Remaining</span>, <span class="kbd">X-Quota-Reset</span>. Quota dépassé : <code>402 quota_exceeded</code> ; débit : <code>429 rate_limited</code> avec <code>Retry-After</code>.</p>
-
-    <h2>Signature des webhooks</h2>
-    <div class="card">
-      <p>En-tête <code>X-Whisper-Signature: t=&lt;epoch&gt;,v1=&lt;hex&gt;</code> ; <code>v1 = HMAC-SHA256(secret, t + "." + rawBody)</code>. Comparer en temps constant, tolérance 300 s. Événements : <code>notification.created</code>, <code>notification.read</code>, <code>notification.dismissed</code>.</p>
-    </div>
-
-    <h2>Design</h2>
-    <p>Le sonar bleu néon (anneaux concentriques) part du coin inférieur droit ; le bouton néon discret n’apparaît qu’après le flash ; le panneau de verre ne s’ouvre qu’au clic. Mouvement réduit respecté (<code>prefers-reduced-motion</code>).</p>
+    <h2>Comprendre une réponse</h2>
+    <p><strong>Rejeu.</strong> Pour créer ou ingérer une notification, envoie un <code>Idempotency-Key</code> stable et distinct par événement. Tant que la notification reste valide, un rejeu avec la même clé applicative renvoie 200 sans double comptage. Sans lecture, le rejeu renvoie uniquement l’identifiant.</p>
+    <p><strong>Consommation.</strong> Sans <code>notify:read</code>, une clé applicative reçoit 403 sur <code>/v1/usage</code>. Le champ <code>usage</code> de <code>/v1/me</code>, les en-têtes <code>X-Quota-*</code> et les détails de consommation du refus <code>402 quota_exceeded</code> sont masqués.</p>
+    <p><strong>Débit.</strong> Les en-têtes <code>X-RateLimit-*</code> concernent les requêtes par minute. Sur <code>429 rate_limited</code>, attends le délai indiqué par <code>Retry-After</code>.</p>
+    <details>
+      <summary>Exemples de corps JSON</summary>
+      <p>Pour <code>/v1/ingest/hermes</code> et <code>/v1/ingest/gps</code>, utilise la portée d’écriture. Les données ci-dessous sont fictives.</p>
+      <pre><code>{"message":"Tâche terminée"}</code></pre>
+      <pre><code>{"lat":0,"lon":0,"event":"arrival","label":"Essai"}</code></pre>
+      <p>Pour <code>/v1/chat</code>, utilise une clé avec <code>chat</code> et <code>notify:write</code>.</p>
+      <pre><code>{"message":"/echo Bonjour"}</code></pre>
+    </details>
+    <details>
+      <summary>Vérifier la signature des webhooks</summary>
+      <p>Les sorties sont désactivées par défaut. Pour une livraison autorisée, lis <code>X-Whisper-Signature: t=&lt;epoch&gt;,v1=&lt;hex&gt;</code>. Calcule <code>HMAC-SHA256(secret, t + "." + rawBody)</code> sur le corps brut, puis compare les signatures en temps constant. La tolérance d’horodatage par défaut est de 300 secondes.</p>
+      <p>Les événements possibles sont <code>notification.created</code>, <code>notification.read</code> et <code>notification.dismissed</code>. Après vérification, déduplique les livraisons avec l’identifiant signé de l’événement.</p>
+    </details>
+    <footer><a href="#haut">Retour en haut</a><a href="/?demo=1">Essayer la démo sans clé</a></footer>
   </main>
 </body>
 </html>

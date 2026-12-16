@@ -1,3 +1,6 @@
+import { observeRequest } from './request-log.mjs'
+import { authorizeRoute } from './permissions.mjs'
+import { createTelegramLimiter } from './telegram-limit.mjs'
 import http from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
@@ -80,8 +83,12 @@ function asAdapterError(error) {
   return error
 }
 
-function applyQuotaHeaders(res, core, identity) {
-  const usage = core.usageFor(identity)
+function mayReadUsage(identity) {
+  return identity.isAdmin || identity.scopes.has('notify:read')
+}
+
+function applyQuotaHeaders(res, usage) {
+  if (!usage) return
   if (usage.limit !== null) {
     res.setHeader('x-quota-limit', String(usage.limit))
     res.setHeader('x-quota-used', String(usage.used))
@@ -93,6 +100,7 @@ function applyQuotaHeaders(res, core, identity) {
 }
 
 export function createWhisperServer(core, options = {}) {
+  const checkTelegram = createTelegramLimiter(options.telegramLimit)
   const publicDir = options.publicDir || DEFAULT_PUBLIC
   const logger = options.logger || console
   const quiet = options.quiet ?? true
@@ -102,15 +110,37 @@ export function createWhisperServer(core, options = {}) {
   )
   let spec = null
   let specGeneratedAt = ''
+  let closing = false
+  const pendingPosts = new Set()
+
+  function enforceRate(res, identity) {
+    const rate = core.checkRate(identity)
+    res.setHeader('x-ratelimit-limit', String(rate.limit))
+    res.setHeader('x-ratelimit-remaining', String(rate.remaining))
+    res.setHeader('x-ratelimit-reset', String(rate.reset))
+    if (!rate.ok) {
+      throw new AppError(429, 'rate_limited', 'Limite de débit atteinte',
+        { limit: rate.limit, window_s: 60, retry_after: rate.retry_after },
+        { 'retry-after': String(rate.retry_after) })
+    }
+  }
 
   const handler = async (req, res) => {
     const requestId = randomUUID()
+    observeRequest(req, res, requestId, options.requestLog)
     res.setHeader('x-request-id', requestId)
     res.setHeader('x-whisper-version', VERSION)
     securityHeaders(res)
     try {
       const host = req.headers.host || '127.0.0.1'
       const origin = req.headers.origin
+      if (options.pairing) {
+        const self = '127.0.0.1:' + req.socket.localPort
+        if (req.socket.remoteAddress !== '127.0.0.1' || req.headers.host !== self ||
+            (origin && origin !== 'http://' + self)) {
+          throw new AppError(403,'local_only','Origine locale requise')
+        }
+      }
       let corsAllowed = false
       if (origin) {
         const selfOrigin = `http://${host}`
@@ -131,6 +161,16 @@ export function createWhisperServer(core, options = {}) {
       const url = new URL(req.url, 'http://localhost')
       const pathname = url.pathname
       const method = req.method || 'GET'
+      if (options.pairing) {
+        const self = '127.0.0.1:' + req.socket.localPort
+        if (pathname === '/v1/pilot/pair' && method === 'POST') {
+          if (origin !== 'http://' + self || !/^application\/json(?:;|$)/i.test(req.headers['content-type'] || '')) {
+            throw new AppError(403,'local_only','Connexion locale requise')
+          }
+          const body = await readJson(req, 128)
+          return sendJson(res, 200, options.pairing.redeem(body?.code))
+        }
+      }
 
       // ------------------------------------------------------------- static
       if ((method === 'GET' || method === 'HEAD') && STATIC.has(pathname)) {
@@ -164,7 +204,7 @@ export function createWhisperServer(core, options = {}) {
       }
       if (method === 'GET' && pathname === '/openapi.json') {
         if (!spec) {
-          spec = buildOpenApi(core.plans)
+          spec = buildOpenApi(core.plans, core.modules.list())
           specGeneratedAt = new Date().toISOString()
         }
         return sendJson(res, 200, { ...spec, 'x-generated-at': specGeneratedAt })
@@ -198,19 +238,38 @@ export function createWhisperServer(core, options = {}) {
           undefined, { 'www-authenticate': 'Bearer' })
       }
       const identity = resolved.identity
-      const rate = core.checkRate(identity)
-      res.setHeader('x-ratelimit-limit', String(rate.limit))
-      res.setHeader('x-ratelimit-remaining', String(rate.remaining))
-      res.setHeader('x-ratelimit-reset', String(rate.reset))
-      if (!rate.ok) {
-        throw new AppError(429, 'rate_limited', 'Limite de débit atteinte',
-          { limit: rate.limit, window_s: 60, retry_after: rate.retry_after },
-          { 'retry-after': String(rate.retry_after) })
-      }
-      applyQuotaHeaders(res, core, identity)
-
+      enforceRate(res, identity)
       const parts = pathname.split('/').filter(Boolean) // ['v1', ...rest]
       const rest = parts.slice(1)
+      authorizeRoute(identity, method, rest)
+      const creating = method === 'POST' && rest.length === 1 && rest[0] === 'notifications'
+      const ingest = method === 'POST' && rest.length === 2 && rest[0] === 'ingest'
+      if (creating || ingest) {
+        let record
+        if (ingest) {
+          try { record = await core.modules.adapter(rest[1]) }
+          catch (error) { throw new AppError(404, 'unknown_adapter', error.message) }
+        }
+        let body = await readJson(req)
+        if (ingest) {
+          try { body = record.module.normalize(body) }
+          catch (error) { throw asAdapterError(error) }
+        }
+        if (closing) throw new AppError(503, 'closing', 'Arrêt en cours')
+        const idem = req.headers['idempotency-key'] ? String(req.headers['idempotency-key']) : null
+        const post = core.queueNotification(identity, body, { idempotencyKey: idem })
+        pendingPosts.add(post)
+        let outcome
+        try { outcome = await post } finally { pendingPosts.delete(post) }
+        const { result } = outcome
+        const headers = {}
+        if (result.replayed) headers['idempotent-replayed'] = 'true'
+        if (result.status === 201) headers.location = `/v1/notifications/${result.notification.id}`
+        applyQuotaHeaders(res, outcome.usage)
+        return sendJson(res, result.status, result.notification, headers)
+      }
+      const usage = mayReadUsage(identity) ? core.usageFor(identity) : null
+      applyQuotaHeaders(res, usage)
 
       // ------------------------------------------------------------- /v1/me
       if (method === 'GET' && rest.length === 1 && rest[0] === 'me') {
@@ -218,14 +277,14 @@ export function createWhisperServer(core, options = {}) {
           key: {
             id: identity.id, name: identity.name, prefix: identity.prefix,
             plan: identity.planId, scopes: [...identity.scopes],
-            is_admin: identity.isAdmin, created_at: identity.isAdmin ? null : (core.listKeys().find(k => k.id === identity.id)?.created_at ?? null)
+            is_admin: identity.isAdmin, created_at: identity.created_at ?? null
           },
           plan: { id: identity.planId, ...core.plans.plans[identity.planId] },
-          usage: core.usageFor(identity)
+          ...(usage ? { usage } : {})
         })
       }
       if (method === 'GET' && rest.length === 1 && rest[0] === 'usage') {
-        return sendJson(res, 200, core.usageFor(identity))
+        return sendJson(res, 200, usage)
       }
       if (method === 'GET' && rest.length === 1 && rest[0] === 'stats') {
         return sendJson(res, 200, core.stats(identity))
@@ -237,16 +296,6 @@ export function createWhisperServer(core, options = {}) {
           const q = Object.fromEntries(url.searchParams.entries())
           const page = core.listNotifications(identity, q)
           return sendJson(res, 200, { ...page, count: page.items.length })
-        }
-        if (rest.length === 1 && method === 'POST') {
-          const body = await readJson(req)
-          const idem = req.headers['idempotency-key'] ? String(req.headers['idempotency-key']) : null
-          const result = core.createNotification(identity, body, { idempotencyKey: idem })
-          const headers = {}
-          if (result.replayed) headers['idempotent-replayed'] = 'true'
-          if (result.status === 201) headers.location = `/v1/notifications/${result.notification.id}`
-          applyQuotaHeaders(res, core, identity)
-          return sendJson(res, result.status, result.notification, headers)
         }
         if (rest.length === 2 && rest[1] === 'read-all' && method === 'POST') {
           return sendJson(res, 200, core.readAll(identity))
@@ -271,30 +320,8 @@ export function createWhisperServer(core, options = {}) {
         return sendJson(res, 201, core.issueStreamTicket(identity))
       }
 
-      // -------------------------------------------------------------- ingest
-      if (method === 'POST' && rest.length === 2 && rest[0] === 'ingest') {
-        const name = rest[1]
-        let record
-        try { record = await core.modules.adapter(name) }
-        catch (error) { throw new AppError(404, 'unknown_adapter', error.message) }
-        const body = await readJson(req)
-        let normalized
-        try { normalized = record.module.normalize(body) }
-        catch (error) { throw asAdapterError(error) }
-        const idem = req.headers['idempotency-key'] ? String(req.headers['idempotency-key']) : null
-        const result = core.createNotification(identity, normalized, { idempotencyKey: idem })
-        const headers = {}
-        if (result.replayed) headers['idempotent-replayed'] = 'true'
-        if (result.status === 201) headers.location = `/v1/notifications/${result.notification.id}`
-        applyQuotaHeaders(res, core, identity)
-        return sendJson(res, result.status, result.notification, headers)
-      }
-
       // ---------------------------------------------------------------- chat
       if (method === 'POST' && rest.length === 1 && rest[0] === 'chat') {
-        if (!identity.isAdmin && !identity.scopes.has('chat')) {
-          throw new AppError(403, 'forbidden_scope', 'Scope chat requis')
-        }
         const body = await readJson(req)
         const { message } = validateChatMessage(body)
         const result = await core.chat(identity, message)
@@ -304,17 +331,14 @@ export function createWhisperServer(core, options = {}) {
       // ------------------------------------------------------------ webhooks
       if (rest[0] === 'webhooks') {
         if (rest.length === 1 && method === 'GET') {
-          if (!identity.isAdmin && !identity.scopes.has('webhooks:write')) throw new AppError(403, 'forbidden_scope', 'Scope webhooks:write requis')
           return sendJson(res, 200, core.listWebhooks(identity))
         }
         if (rest.length === 1 && method === 'POST') {
-          if (!identity.isAdmin && !identity.scopes.has('webhooks:write')) throw new AppError(403, 'forbidden_scope', 'Scope webhooks:write requis')
           const body = await readJson(req)
           const webhook = core.createWebhook(identity, body)
           return sendJson(res, 201, webhook)
         }
         if (rest.length === 2 && method === 'DELETE') {
-          if (!identity.isAdmin && !identity.scopes.has('webhooks:write')) throw new AppError(403, 'forbidden_scope', 'Scope webhooks:write requis')
           return sendJson(res, 200, core.deleteWebhook(identity, decodeURIComponent(rest[1])))
         }
         throw new AppError(405, 'method_not_allowed', 'Méthode non autorisée')
@@ -328,15 +352,23 @@ export function createWhisperServer(core, options = {}) {
         }
         if (rest.length === 2 && rest[1] === 'keys' && method === 'POST') {
           const body = await readJson(req)
-          return sendJson(res, 201, core.createKey(body))
+          return sendJson(res, 201, core.createKey(body, requestId))
+        }
+        if (rest.length === 4 && rest[1] === 'keys' && rest[3] === 'rotate' && method === 'POST') {
+          const body = await readJson(req)
+          if (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).some(k => k !== 'grace_seconds')) {
+            throw new AppError(422, 'validation_error', 'Seul grace_seconds est accepté')
+          }
+          res.setHeader('cache-control', 'no-store')
+          return sendJson(res, 200, core.rotateKey(decodeURIComponent(rest[2]), body.grace_seconds, requestId))
         }
         if (rest.length === 4 && rest[1] === 'keys' && rest[3] === 'revoke' && method === 'POST') {
-          return sendJson(res, 200, { key: core.revokeKey(decodeURIComponent(rest[2])) })
+          return sendJson(res, 200, { key: core.revokeKey(decodeURIComponent(rest[2]), requestId) })
         }
         if (rest.length === 4 && rest[1] === 'keys' && rest[3] === 'plan' && method === 'POST') {
           const body = await readJson(req)
           if (typeof body?.plan !== 'string') throw new AppError(422, 'validation_error', 'plan requis', [{ field: 'plan', issue: 'chaîne requise' }])
-          return sendJson(res, 200, { key: core.changePlan(decodeURIComponent(rest[2]), body.plan) })
+          return sendJson(res, 200, { key: core.changePlan(decodeURIComponent(rest[2]), body.plan, requestId) })
         }
         throw new AppError(404, 'not_found', 'Route admin inconnue')
       }
@@ -366,6 +398,7 @@ export function createWhisperServer(core, options = {}) {
   }
 
   async function handleTelegram(req, res, requestId) {
+    checkTelegram(req)
     const secret = options.telegramSecret ?? process.env.WHISPER_TELEGRAM_SECRET
     const rawKey = options.telegramKey ?? process.env.WHISPER_TELEGRAM_KEY
     if (!secret || !rawKey) {
@@ -381,6 +414,7 @@ export function createWhisperServer(core, options = {}) {
     if (!identity.isAdmin && !identity.scopes.has('notify:write')) {
       throw new AppError(503, 'telegram_key_scope', 'La clé Telegram doit porter le scope notify:write')
     }
+    enforceRate(res, identity)
     const body = await readJson(req, 128 * 1024)
     let record
     try { record = await core.modules.adapter('telegram') }
@@ -433,8 +467,15 @@ export function createWhisperServer(core, options = {}) {
   }
 
   async function close() {
+    closing = true
+    const stopped = new Promise(resolve => server.close(() => resolve()))
+    // Fermer d'abord l'écoute. Laisser les réponses déjà en file sortir après COMMIT.
+    if (pendingPosts.size) {
+      await Promise.allSettled(pendingPosts)
+      await new Promise(resolve => setImmediate(resolve))
+    }
     try { server.closeAllConnections?.() } catch { /* ignore */ }
-    await new Promise(resolve => server.close(() => resolve()))
+    await stopped
   }
 
   return { server, listen, close, handler }
