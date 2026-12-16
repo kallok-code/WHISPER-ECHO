@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 1.3.0 — WHISPER ECHO multi-agents (panneau AWEN)
+
+- `modules/popup-awen-echo/awen_multi_agents.py` : panneau multi-agents et multi-sous-agents (état partagé `AWEN_AGENTS.json`, hiérarchie parent → enfants, terminés repliés, `—` si aucun pourcentage, badge SIMULATION, notifications priorisées/dédupliquées, instance unique par mutex, sans vol de focus, position persistée, mode discret, multi-écrans, anti-chevauchement via registre global des fenêtres AWEN).
+- `awen_lock_progress.py` : inscription au registre global `%LOCALAPPDATA%\AWEN_ECHO\AWEN_FENETRES.json` (aucun changement visuel).
+- Guide : `docs/USAGE_MULTI_AGENTS.md` ; tests : `test/popup_multi_agents.py` (20 cas) et EVALS runtime (22 cas) hors dépôt.
+
 ## 1.2.0-rc.5 — préversion locale pour Windows
 
 - Connexion Hermes [facultative et réversible](docs/QUOTIDIEN.md) pour suivre les phases d’un tour sans transmettre le texte de la conversation.

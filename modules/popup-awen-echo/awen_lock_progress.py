@@ -134,6 +134,81 @@ def _pour_affichage(etat, maintenant=None):
     return etat
 
 
+# --- registre partagé des fenêtres AWEN (même dossier que l'état) — anti-chevauchement ---
+def _registre_awen(path):
+    """Registre GLOBAL des fenêtres AWEN (partagé entre dossiers d'état, machine locale)."""
+    base_dir = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "AWEN_ECHO")
+    try:
+        os.makedirs(base_dir, exist_ok=True)
+    except OSError:
+        pass
+    return os.path.join(base_dir, "AWEN_FENETRES.json")
+
+
+def _verrou_court(fichier, attente=1.0):
+    cle = fichier + ".lock"
+    import time as _t
+    fin = _t.time() + attente
+    while True:
+        try:
+            fd = os.open(cle, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+            os.close(fd)
+            return cle
+        except FileExistsError:
+            if _t.time() > fin:
+                return None
+            _t.sleep(0.04)
+        except OSError:
+            return ""  # FS sans verrou : on continue
+
+
+def _liberer_verrou(cle):
+    try:
+        if cle:
+            os.unlink(cle)
+    except OSError:
+        pass
+
+
+def rects_awen(path, hwnd_exclu=0):
+    """Rectangles des autres fenêtres AWEN vivantes inscrites au registre."""
+    try:
+        with open(_registre_awen(path), encoding="utf-8") as f:
+            d = json.load(f)
+        user = ctypes.windll.user32
+        return [tuple(v["rect"]) for v in d.values()
+                if v.get("hwnd") and int(v["hwnd"]) != int(hwnd_exclu or 0)
+                and user.IsWindow(int(v["hwnd"])) and v.get("rect")]
+    except (OSError, ValueError, AttributeError, KeyError, TypeError):
+        return []
+
+
+def enregistrer_fenetre(path, hwnd, rect, cle=None):
+    fichier = _registre_awen(path)
+    verrou = _verrou_court(fichier)
+    try:
+        try:
+            with open(fichier, encoding="utf-8") as f:
+                d = json.load(f)
+            if not isinstance(d, dict):
+                d = {}
+        except (OSError, ValueError):
+            d = {}
+        user = ctypes.windll.user32
+        nom = cle or ("w-%d" % os.getpid())
+        d = {k: v for k, v in d.items()
+             if k == nom or (v.get("hwnd") and user.IsWindow(int(v["hwnd"])))}
+        d[nom] = {"hwnd": int(hwnd), "rect": [int(x) for x in rect], "pid": os.getpid()}
+        tmp = fichier + ("." + str(os.getpid()) + ".tmp")
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(d, f)
+        os.replace(tmp, fichier)
+    except (OSError, ValueError, TypeError):
+        pass
+    finally:
+        _liberer_verrou(verrou)
+
+
 class Popup(tk.Tk):
     PETIT = (400, 140)
     GRAND = (560, 196)
@@ -171,9 +246,11 @@ class Popup(tk.Tk):
         self._lire()
         self.update_idletasks()
         _verre(_hwnd(self))
+        enregistrer_fenetre(self.path, _hwnd(self), (self.x, self.y, self.x + self.W, self.y + self.H))
         self.c.bind("<ButtonPress-1>", self._press)
         self.c.bind("<B1-Motion>", self._drag)
         self.c.bind("<Double-Button-1>", lambda e: self._basculer())
+        self.c.bind("<ButtonRelease-1>", lambda e: enregistrer_fenetre(self.path, _hwnd(self), (self.winfo_x(), self.winfo_y(), self.winfo_x() + self.W, self.winfo_y() + self.H)))
         self.c.tag_bind("btn_moins", "<Button-1>", lambda e: self._basculer())
         self.c.tag_bind("btn_close", "<Button-1>", lambda e: self.destroy())
         self._dessiner()
@@ -221,6 +298,7 @@ class Popup(tk.Tk):
         self.geometry(f"{self.W}x{self.H}+{x}+{y}")
         self.c.configure(width=self.W, height=self.H)
         self._dessiner()
+        enregistrer_fenetre(self.path, _hwnd(self), (x, y, x + self.W, y + self.H))
 
     # ---------------- dessin ----------------
     def _pgon(self, x1, y1, x2, y2, r, **kw):

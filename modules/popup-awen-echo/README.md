@@ -137,3 +137,17 @@ Les fenêtres demandent Windows, Python 3.11 ou plus récent et Tkinter. Les ser
 Palette : fond `#060d14`, panneau `#0b1a24`, cyan `#7fe8ff`, or `#efd294`,
 encre `#ebf3ff`, gris `#8fa6b4`. Animations : easing de l'anneau, reflet glissant sur
 la barre — aucun mouvement aléatoire.
+
+## Panneau multi-agents (WHISPER ECHO)
+
+Le fichier `awen_multi_agents.py` (même module) affiche une équipe d'agents et de sous-agents
+depuis un état partagé `AWEN_AGENTS.json` : hiérarchie parent → sous-agents, états colorés,
+modèle réel, mission, durée, pourcentage (jamais inventé : `—` si absent), notifications
+priorisées et dédupliquées, terminés repliés, instance unique, aucun vol de focus, position
+persistée et anti-chevauchement avec les autres fenêtres AWEN. Guide complet, CLI d'écriture
+(`maj`, `notifier`, `retirer`, `equipe`, `resume`), exemples et EVALS :
+[docs/USAGE_MULTI_AGENTS.md](../../docs/USAGE_MULTI_AGENTS.md).
+
+Les bulles compactes `awen_lock_progress.py` inscrivent désormais leur rectangle dans le registre
+global `%LOCALAPPDATA%\AWEN_ECHO\AWEN_FENETRES.json` (même mécanisme partagé), ce qui évite
+tout chevauchement entre panneau et bulles.
