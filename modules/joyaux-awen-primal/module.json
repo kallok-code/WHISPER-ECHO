@@ -1,6 +1,6 @@
 {
   "name": "joyaux-awen-primal",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "kind": "surface",
   "description": "JOYAUX AWEN PRIMAL — progression XP du popup WHISPER-ECHO : paliers-joyaux (Éclat → Joyau AWEN PRIMAL), niveau, pourcentage dans le palier, texte prêt pour le popup. Sans dépendance.",
   "entry": "joyaux.mjs",

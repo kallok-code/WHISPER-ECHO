@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.0 — 2026-12-15
+
+**ÉCHELLES AWEN** — la progression suit la table de Kevin : ÉCHO LV 1–10 · PRIMAL LV 11–25 · AWEN LV 26–50 · TITANE-INFINITY LV 51–∞.
+
+- `joyaux.mjs` : `ECHELLES`, `xpDeNiveau`, `niveauDe`, `echelleDe` ; `palierDe` rend `echelle`, `echelle_titre`, `xp_palier`, `xp_suivant`, `pct_palier` ; plus de borne haute (TITANE-INFINITY sans fin).
+- Table XP : ÉCHO 0 + n×80 · PRIMAL 800 + n×100 · AWEN 2300 + n×200 · TITANE-INFINITY 7300 + n×400.
+- Joyaux historiques 1–9 conservés (Éclat → Joyau AWEN PRIMAL) ; niveau ≥ 10 → joyau de l'échelle.
+- Texte popup : `Niv.14 🦋 Primal · PRIMAL · 1165/1200 XP` (1165 XP = LV 14, situé par Kevin « env lv 14+ »).
+- `docs/JOYAUX_AWEN_PRIMAL.md` réécrit ; `public/xp.json` à jour ; 20 tests `node --test` + `npm run check` = PASS.
+
 ## 1.1.2 — 2026-12-15
 
 **Progression XP dans la bulle WHISPER** (la bulle flottante affiche son anneau).

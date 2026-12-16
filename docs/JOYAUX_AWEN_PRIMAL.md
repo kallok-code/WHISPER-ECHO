@@ -1,37 +1,55 @@
-# JOYAUX AWEN PRIMAL — progression XP du popup WHISPER-ECHO
+# JOYAUX AWEN PRIMAL — échelles et progression XP du popup WHISPER-ECHO
 
 Module FORGE AWEN `joyaux-awen-primal` (kind `surface`, entrée `joyaux.mjs`).
-Il transforme un état de progression (pourcentage + étapes) en **XP**, **niveau** et **joyau** ;
+Il transforme un état de progression (pourcentage + étapes) en **XP**, **niveau**, **échelle** et **joyau** ;
 aucune dépendance, aucun réseau, aucune date — seul l'XP acquis compte.
 
-## Paliers-joyaux
+## Échelles (Kevin, 2026-12-15)
 
-| Niveau | Joyau | XP minimum | Emoji |
-| --- | --- | --- | --- |
-| 1 | Éclat | 0 | ✦ |
-| 2 | Étincelle | 100 | ✧ |
-| 3 | Cristal | 250 | 💎 |
-| 4 | Émeraude | 450 | 🟢 |
-| 5 | Saphir | 700 | 🔷 |
-| 6 | Rubis | 1 000 | 🔴 |
-| 7 | Diamant | 1 400 | 💠 |
-| 8 | Couronne | 2 000 | 👑 |
-| 9 | Joyau AWEN PRIMAL | 3 000 | 🌟 |
+| Échelle | Niveaux | Titre | Départ XP | Pas | Joyau de l'échelle |
+| --- | --- | --- | ---: | ---: | --- |
+| ÉCHO | 1 – 10 | Formation ÉCHO SYNC | 0 | 80 | 🌊 Écho |
+| PRIMAL | 11 – 25 | Maîtrise du vivant | 800 | 100 | 🦋 Primal |
+| AWEN | 26 – 50 | Pleine conscience — kundalini, spiritualité | 2 300 | 200 | ✨ Awen |
+| TITANE-INFINITY | 51 – ∞ | Maîtrise et compréhension du temps et de la chronologie | 7 300 | 400 | ♾️ Titane |
+
+`xp(niveau) = xp_depart + (niveau − de) × pas` ; aucune borne haute (TITANE-INFINITY continue sans fin).
+
+## Joyaux historiques (niveaux 1 à 9)
+
+| Niveau | Joyau | Emoji |
+| --- | --- | --- |
+| 1 | Éclat | ✦ |
+| 2 | Étincelle | ✧ |
+| 3 | Cristal | 💎 |
+| 4 | Émeraude | 🟢 |
+| 5 | Saphir | 🔷 |
+| 6 | Rubis | 🔴 |
+| 7 | Diamant | 💠 |
+| 8 | Couronne | 👑 |
+| 9 | Joyau AWEN PRIMAL | 🌟 |
+
+À partir du niveau 10, le joyau affiché est celui de l'échelle (Écho, Primal, Awen, Titane).
 
 ## API (module ESM, pur)
 
 | Fonction | Entrée | Sortie |
 | --- | --- | --- |
 | `xpDeLEtat(etat)` | `{ xp }` ou `{ pct, etapes_faites }` | XP entier : `xp` s'il est fourni, sinon `10 × pct + 15 × étapes` (pct borné 0–100) |
-| `palierDe(xp)` | nombre | `{ xp, niveau, joyau, emoji, xp_palier, suivant, xp_suivant, pct_palier }` |
+| `xpDeNiveau(niveau)` | entier ≥ 1 | XP minimum du niveau (pas de borne haute) |
+| `niveauDe(xp)` | nombre | niveau entier ≥ 1 |
+| `echelleDe(niveau)` | entier ≥ 1 | `{ id, nom, de, a, xp_depart, pas, joyau, emoji, titre }` |
+| `palierDe(xp)` | nombre | `{ xp, niveau, echelle, echelle_titre, joyau, emoji, xp_palier, suivant, xp_suivant, pct_palier }` |
 | `resumeXp(etat)` | état | même objet + `texte` court pour le popup |
 
-Exemple :
+Exemples :
 
 ```js
-import { resumeXp } from './modules/joyaux-awen-primal/joyaux.mjs'
-resumeXp({ pct: 35 }).texte        // « Niv.3 💎 Cristal · 350/450 XP »
-resumeXp({ xp: 3000 }).texte       // « Niv.9 🌟 Joyau AWEN PRIMAL · 3000 XP »
+import { resumeXp, xpDeNiveau, echelleDe } from './modules/joyaux-awen-primal/joyaux.mjs'
+resumeXp({ xp: 1165 }).texte      // « Niv.14 🦋 Primal · PRIMAL · 1165/1200 XP »
+resumeXp({ xp: 7300 }).texte      // « Niv.51 ♾️ Titane · TITANE-INFINITY · 7300/7700 XP »
+xpDeNiveau(26)                    // 2300
+echelleDe(30).nom                 // 'AWEN'
 ```
 
 ## Branchement popup `awen_lock_progress.py`
@@ -47,7 +65,7 @@ or s'ajoute sous le message :
   "etapes_faites": 4,
   "etapes_total": 9,
   "message": "GÉOMÉTRIE + joyaux",
-  "xp_texte": "Niv.3 💎 Cristal · 350/450 XP"
+  "xp_texte": "Niv.14 🦋 Primal · PRIMAL · 1165/1200 XP"
 }
 ```
 
@@ -55,5 +73,6 @@ Le champ est ignoré s'il est absent : le popup reste compatible avec les états
 
 ## Tests
 
-`npm test` exécute `test/joyaux.test.mjs` (9 paliers croissants, `xpDeLEtat` borné,
-bornes exactes des paliers, format du texte). `npm run check` valide le registre (6 modules).
+`npm test` exécute `test/joyaux.test.mjs` (4 échelles continues, bornes exactes de `xpDeNiveau`,
+`niveauDe` sur toute la table, joyaux 1–9 puis joyau d'échelle, texte du popup).
+`npm run check` valide le registre (6 modules).
