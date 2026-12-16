@@ -24,10 +24,18 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+      - name: Dépendance du test de liaison Hermes
+        run: python -m pip install PyYAML==6.0.3
       - name: Observateurs Hermes hors connexion
         run: python -B scripts/qa-hooks.py
+      - name: Liaison Hermes sur profil fictif
+        run: python -B test/liaison_hermes.py
       - name: Confidentialité de la voix et des sessions hors connexion
         run: python -B test/popup_privacy.py
+      - name: Panneau multi-agents
+        run: python -B test/popup_multi_agents.py
+      - name: Garde du popup
+        run: python -B test/popup_garde_e2.py
       - name: Tests
         run: npm test
       - name: Vérification statique

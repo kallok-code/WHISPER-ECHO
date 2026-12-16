@@ -14,6 +14,7 @@ import sys
 import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
+from unittest.mock import patch
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MODULE = os.path.join(RACINE, "modules", "popup-awen-echo")
@@ -248,7 +249,12 @@ class TestRobustesse(unittest.TestCase):
         self.assertFalse(os.path.exists(pos + ".lock"))
 
     def test_registre_global_et_rects(self):
-        self.assertTrue(m.base._registre_awen(self.f).lower().find(os.environ.get("LOCALAPPDATA", "x").lower()) == 0)
+        with patch.dict(os.environ, {"LOCALAPPDATA": self.tmp}):
+            attendu = os.path.join(self.tmp, "AWEN_ECHO", "AWEN_FENETRES.json")
+            self.assertEqual(m.base._registre_awen(self.f), attendu)
+            self.assertEqual(m.base._registre_awen(os.path.join(self.tmp, "autre.json")), attendu)
+        with patch.dict(os.environ, {"LOCALAPPDATA": ""}), patch.object(m.base.os.path, "expanduser", return_value=self.tmp):
+            self.assertEqual(m.base._registre_awen(self.f), attendu)
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

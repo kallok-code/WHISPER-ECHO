@@ -1,10 +1,22 @@
 # Journal des versions
 
-## 1.3.0 — WHISPER ECHO multi-agents (panneau AWEN)
+## Non publié — WHISPER ECHO multi-agents (panneau AWEN)
 
 - `modules/popup-awen-echo/awen_multi_agents.py` : panneau multi-agents et multi-sous-agents (état partagé `AWEN_AGENTS.json`, hiérarchie parent → enfants, terminés repliés, `—` si aucun pourcentage, badge SIMULATION, notifications priorisées/dédupliquées, instance unique par mutex, sans vol de focus, position persistée, mode discret, multi-écrans, anti-chevauchement via registre global des fenêtres AWEN).
 - `awen_lock_progress.py` : inscription au registre global `%LOCALAPPDATA%\AWEN_ECHO\AWEN_FENETRES.json` (aucun changement visuel).
-- Guide : `docs/USAGE_MULTI_AGENTS.md` ; tests : `test/popup_multi_agents.py` (20 cas) et EVALS runtime (22 cas) hors dépôt.
+- Guide : `docs/USAGE_MULTI_AGENTS.md` ; tests : `test/popup_multi_agents.py` et EVALS runtime hors dépôt.
+- Garde du popup : durée maximale de 4 h, y compris en mode persistant, et fermeture 4 s après 100 %.
+
+## 1.2.0-rc.6 — ÉCHELLES AWEN (Kevin, 15 décembre 2026)
+
+**ÉCHELLES AWEN** — la progression suit la table de Kevin : ÉCHO LV 1–10 · PRIMAL LV 11–25 · AWEN LV 26–50 · TITANE-INFINITY LV 51–∞.
+
+- `joyaux.mjs` : `ECHELLES`, `xpDeNiveau`, `niveauDe`, `echelleDe` ; `palierDe` rend `echelle`, `echelle_titre`, `xp_palier`, `xp_suivant`, `pct_palier` ; plus de borne haute (TITANE-INFINITY sans fin).
+- Table XP : ÉCHO 0 + n×80 · PRIMAL 800 + n×100 · AWEN 2300 + n×200 · TITANE-INFINITY 7300 + n×400.
+- Joyaux historiques 1–9 conservés (Éclat → Joyau AWEN PRIMAL) ; niveau ≥ 10 → joyau de l'échelle.
+- Texte popup : `Niv.14 🦋 Primal · PRIMAL · 1165/1200 XP` (1165 XP = LV 14, situé par Kevin « env lv 14+ »).
+- `docs/JOYAUX_AWEN_PRIMAL.md` réécrit ; 20 tests `node --test` + `npm run check` = PASS.
+- Fusionné par-dessus 1.2.0-rc.5 (le pilote local et `xp.json` neutre de rc.5 sont conservés tels quels).
 
 ## 1.2.0-rc.5 — préversion locale pour Windows
 
@@ -46,17 +58,6 @@
 - Portées contrôlées par opération, affichage en lecture seule, fermeture des flux et retrait des tickets de la clé révoquée dans le processus courant.
 - Pont optionnel vers le fichier local du popup Windows. La voix et le microphone restent indépendants et désactivés dans le banc.
 - Essai facultatif dans Chrome avec Puppeteer fourni par le banc. Aucun paquet externe supplémentaire requis en exécution normale.
-
-## 1.2.0-rc.6 — ÉCHELLES AWEN (Kevin, 15 décembre 2026)
-
-**ÉCHELLES AWEN** — la progression suit la table de Kevin : ÉCHO LV 1–10 · PRIMAL LV 11–25 · AWEN LV 26–50 · TITANE-INFINITY LV 51–∞.
-
-- `joyaux.mjs` : `ECHELLES`, `xpDeNiveau`, `niveauDe`, `echelleDe` ; `palierDe` rend `echelle`, `echelle_titre`, `xp_palier`, `xp_suivant`, `pct_palier` ; plus de borne haute (TITANE-INFINITY sans fin).
-- Table XP : ÉCHO 0 + n×80 · PRIMAL 800 + n×100 · AWEN 2300 + n×200 · TITANE-INFINITY 7300 + n×400.
-- Joyaux historiques 1–9 conservés (Éclat → Joyau AWEN PRIMAL) ; niveau ≥ 10 → joyau de l'échelle.
-- Texte popup : `Niv.14 🦋 Primal · PRIMAL · 1165/1200 XP` (1165 XP = LV 14, situé par Kevin « env lv 14+ »).
-- `docs/JOYAUX_AWEN_PRIMAL.md` réécrit ; 20 tests `node --test` + `npm run check` = PASS.
-- Fusionné par-dessus 1.2.0-rc.5 (le pilote local et `xp.json` neutre de rc.5 sont conservés tels quels).
 
 ## 1.1.2 — 2026-12-15
 

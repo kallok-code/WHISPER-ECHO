@@ -1,4 +1,4 @@
-# Qualification de WHISPER-ECHO · 1.2.0-rc.5
+# Qualification de WHISPER-ECHO · 1.2.0-rc.6
 
 La version candidate est destinée à des essais locaux. Les contrôles ci-dessous distinguent les tests automatisés, le rendu dans un navigateur, les échanges réseau réels et la réception par une personne.
 
@@ -13,6 +13,9 @@ La version candidate est destinée à des essais locaux. Les contrôles ci-desso
 | `node --test test/docs.test.mjs` | Liens et contrat du guide HTTP, puis rejeu de ses exemples JSON sur le serveur en mémoire. Le test n’exécute pas PowerShell. |
 | `node --test test/seed-demo.test.mjs` | Données de démonstration isolées de la configuration courante et absence de clé en sortie standard |
 | `python -B test/popup_privacy.py` | Simulations du microphone, du service vocal et de la sélection explicite de sessions locales |
+| `python -B test/popup_multi_agents.py` | Logique et CLI multi-agents, placement et registre partagé simulés sans fenêtre native |
+| `python -B test/popup_garde_e2.py` | Limite de durée du popup et fermeture après 100 % |
+| `python -B test/liaison_hermes.py` | Liaison et retrait sur un profil fictif ; nécessite PyYAML |
 | `node --test test/store-performance.test.mjs test/performance.test.mjs` | Réutilisation des requêtes préparées, éviction, paramètres isolés et reprise après modification du schéma et fréquence d’écriture de la dernière activité. Ces tests ne mesurent pas la vitesse. |
 | `node --test test/usage-scope.test.mjs` | Refus 403 sans lecture, masquage des compteurs et distinction entre débit et quota |
 | `node --test test/rotation.test.mjs test/rotation-stream.test.mjs` | [Rotation](ROTATION.md), grâce, révocation, tickets et flux |
@@ -55,7 +58,7 @@ Le [banc d’endurance](ENDURANCE.md) distingue la vérification courte de l’e
 
 ## Navigateur sous Windows
 
-Le [workflow préparé](../.github/workflows/ci.yml) définit les tests et les vérifications du dépôt sous Linux et Windows. Les tâches demandent `contents: read` et désactivent la persistance des identifiants de récupération du dépôt. Une tâche distincte prévoit Chrome sous Windows et installe Puppeteer dans un répertoire temporaire externe au produit. Il lance `node scripts/qa-pilot-browser.mjs` pour le profil associé par code, puis `node scripts/qa-browser.mjs` pour la démo. Le fichier de configuration ne prouve pas l’exécution du workflow. Vérifier le résultat et la révision dans GitHub Actions. Le serveur standard `node src/cli.mjs` et le [pilote](PILOTE.md) se lancent séparément.
+Le [workflow préparé](../.github/workflows/ci.yml) définit les tests et les vérifications du dépôt sous Linux et Windows. Il installe PyYAML pour le test de liaison, en plus des tests Python du popup et de l'observateur. Les tâches demandent `contents: read` et désactivent la persistance des identifiants de récupération du dépôt. Une tâche distincte prévoit Chrome sous Windows et installe Puppeteer dans un répertoire temporaire externe au produit. Il lance `node scripts/qa-pilot-browser.mjs` pour le profil associé par code, puis `node scripts/qa-browser.mjs` pour la démo. Le fichier de configuration ne prouve pas l’exécution du workflow. Vérifier le résultat et la révision dans GitHub Actions. Le serveur standard `node src/cli.mjs` et le [pilote](PILOTE.md) se lancent séparément.
 
 Pour reproduire le banc navigateur, fournir `puppeteer` dans le dossier `node_modules` du banc, définir `NODE_PATH` sur ce dossier et `WHISPER_QA_BROWSER` sur le chemin de Chrome. Exécuter les deux commandes du workflow depuis la racine du dépôt. Le test du pilote emploie un profil temporaire. Il vérifie notamment le refus d’un mauvais code, l’association, la réception de l’exemple, la déconnexion et la conservation du même message après redémarrage.
 

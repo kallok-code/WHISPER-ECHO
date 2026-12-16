@@ -1,4 +1,4 @@
-# WHISPER·ECHO · 1.2.0-rc.5
+# WHISPER·ECHO · 1.2.0-rc.6
 
 **Une boîte de notifications locale pour Windows.** Quand une tâche se termine, un flash discret apparaît dans la page. Le bouton lumineux donne accès aux messages non lus. Tu choisis quand consulter les détails, marquer une alerte comme lue ou la rejeter.
 
