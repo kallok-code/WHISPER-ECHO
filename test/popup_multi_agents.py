@@ -203,5 +203,52 @@ class TestCLI(unittest.TestCase):
         self.assertEqual(d["_ordre"], [])
 
 
+class TestRobustesse(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="awen_rob_")
+        self.f = os.path.join(self.tmp, "AWEN_AGENTS.json")
+
+    def test_etat_malforme_tolere(self):
+        for contenu in ("", "{", "[]", '{"agents": "oups", "notifications": 3}', '{"agents": [1, null, "x"]}'):
+            with open(self.f, "w", encoding="utf-8") as f:
+                f.write(contenu)
+            d = m.lire_etat(self.f)
+            self.assertEqual(d["agents"], [])
+            self.assertEqual(d["notifications"], [])
+            self.assertEqual(m.compter(d["agents"]), {"actif": 0, "attente": 0, "termine": 0, "erreur": 0})
+            self.assertEqual(m.grouper(d["agents"]), [])
+
+    def test_verrou_orphelin_repris_apres_ttl(self):
+        cle = self.f + ".lock"
+        with open(cle, "w") as f:
+            f.write("orphelin")
+        vieux = os.path.getmtime(cle) - 60
+        os.utime(cle, (vieux, vieux))
+        with m._Verrou(self.f, 1.0):
+            pass
+        self.assertFalse(os.path.exists(cle))
+        r = m.maj_agent(self.f, "a", etat="actif")
+        self.assertEqual(r["id"], "a")
+
+    def test_verrou_recent_respecte(self):
+        cle = self.f + ".lock"
+        with open(cle, "w") as f:
+            f.write("recent")
+        with self.assertRaises(TimeoutError):
+            m.maj_agent(self.f, "a", etat="actif")
+        os.unlink(cle)
+
+    def test_positions_serialisees(self):
+        pos = os.path.join(self.tmp, "AWEN_POSITIONS.json")
+        m._sauver_position(pos, "multi", 100, 200, None)
+        m._sauver_position(pos, "autre", 300, 400, 1)
+        hs = m._historique_positions(pos)
+        self.assertEqual(hs["multi"]["x"], 100)
+        self.assertEqual(hs["autre"]["ecran"], 1)
+        self.assertFalse(os.path.exists(pos + ".lock"))
+
+    def test_registre_global_et_rects(self):
+        self.assertTrue(m.base._registre_awen(self.f).lower().find(os.environ.get("LOCALAPPDATA", "x").lower()) == 0)
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

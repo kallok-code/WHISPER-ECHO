@@ -88,3 +88,32 @@ remplace la ligne de détail. Les doublons (même agent, même texte) sont regro
 Qui travaille (point coloré + id + modèle) · sur quoi (mission/sous-mission) · depuis combien de
 temps (colonne droite) · à quel stade (`pct` ou `—`) · qui attend (`⚑ … attente`) · qui a terminé
 (terminés repliés + ligne verte).
+
+## 7. SENSEI EVO — procédure réutilisable (Hermes, ChatGPT, Codex, Cline, sous-agents)
+
+**Déclarer un agent (3 commandes, aucun texte libre) :**
+
+```powershell
+& $py $m maj --etat-fichier $F --agent "<id-unique>" --parent "<id-parent ou vide>" --etat actif `
+   --modele "<modele reellement executant>" --mission "<mission>" --sous-mission "<sous-mission>" --pct 10
+# ... travail ...
+& $py $m maj --etat-fichier $F --agent "<id-unique>" --etat termine --pct 100 --resultat "<fichier ou verdict>"
+& $py $m notifier --etat-fichier $F --agent "<id-unique>" --message "<attente ou blocage>" --famille attente
+```
+
+**Règles de preuve** : `pct` n'est écrit que s'il est mesuré (sinon omettre = `—`) ; `etat` attente
++ `attente` texte dès qu'une réponse humaine est requise ; erreur = `etat erreur` + `erreur` texte +
+`notifier --famille erreur` ; ne jamais réutiliser l'id d'un autre agent ; l'agent parent reste le
+seul à écrire la mission globale ; un sous-agent terminé passe à `retirer` (archivé, historique gardé).
+
+**Non-régression obligatoire après toute modification du module :**
+
+```powershell
+"C:\Users\inves\AppData\Local\Python\pythoncore-3.14-64\python.exe" -m unittest test/popup_multi_agents.py   # 25 cas
+npm test                                                                                                     # 192 cas dépôt
+python "…\MAJ_AWEN_COCKPIT_20261215\EVALS_WHISPER_MULTI_AGENTS_20261215\qa_popup_multi.py"                   # 22 cas runtime
+```
+
+**Critère de clôture SENSEI EVO** : guide à jour + les 3 suites vertes + une capture lue (panneau
+avec hiérarchie et `—` sur un pct absent) + un reçu JSON horodaté. Aucune certification humaine
+n'est prononcée par un agent.

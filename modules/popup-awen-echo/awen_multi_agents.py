@@ -179,8 +179,12 @@ def lire_etat(path):
             d = json.load(f)
         if not isinstance(d, dict):
             raise ValueError("état invalide")
-        d.setdefault("agents", [])
-        d.setdefault("notifications", [])
+        if not isinstance(d.get("agents"), list):
+            d["agents"] = []
+        if not isinstance(d.get("notifications"), list):
+            d["notifications"] = []
+        d["agents"] = [a for a in d["agents"] if isinstance(a, dict)]
+        d["notifications"] = [n for n in d["notifications"] if isinstance(n, dict)]
         return d
     except (OSError, ValueError):
         return {"equipe": "", "agents": [], "notifications": []}
@@ -194,6 +198,10 @@ def _ecrire_atomique(path, d):
 
 
 class _Verrou:
+    """Verrou de fichier O_EXCL avec TTL : un verrou orphelin (crash) est repris après TTL."""
+
+    TTL = 10.0
+
     def __init__(self, path, attente=2.0):
         self.path = path + ".lock"
         self.attente = attente
@@ -206,6 +214,12 @@ class _Verrou:
                 os.close(fd)
                 return self
             except FileExistsError:
+                try:
+                    if time.time() - os.stat(self.path).st_mtime > self.TTL:
+                        os.unlink(self.path)  # verrou orphelin : on le reprend
+                        continue
+                except OSError:
+                    continue
                 if time.time() > fin:
                     raise TimeoutError("verrou d'état occupé") from None
                 time.sleep(0.05)
@@ -366,13 +380,19 @@ def _historique_positions(path):
 
 
 def _sauver_position(path, cle, x, y, ecran):
+    verrou = None
     try:
+        verrou = _Verrou(path, 0.5)
+        verrou.__enter__()
         d = _historique_positions(path)
         d[cle] = {"x": int(x), "y": int(y), "ecran": ecran,
                   "maj": datetime.now(timezone.utc).isoformat(timespec="seconds")}
         _ecrire_atomique(path, d)
-    except OSError:
+    except (OSError, TimeoutError):
         pass
+    finally:
+        if verrou is not None:
+            verrou.__exit__()
 
 
 def _mutex_unique(path):
@@ -505,9 +525,10 @@ class Panneau(tk.Tk):
     def _lire(self, force=False):
         try:
             st = os.stat(self.path)
-            if force or st.st_mtime != self.mtime:
+            signature = (st.st_mtime_ns, st.st_size)
+            if force or signature != self.mtime:
                 self.etat = lire_etat(self.path)
-                self.mtime = st.st_mtime
+                self.mtime = (st.st_mtime_ns, st.st_size)
                 return True
         except OSError:
             pass
