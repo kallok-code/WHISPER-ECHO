@@ -200,7 +200,7 @@ def _ecrire_atomique(path, d):
 class _Verrou:
     """Verrou de fichier O_EXCL avec TTL : un verrou orphelin (crash) est repris après TTL."""
 
-    TTL = 10.0
+    TTL = 30.0
 
     def __init__(self, path, attente=2.0):
         self.path = path + ".lock"

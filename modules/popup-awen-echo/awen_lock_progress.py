@@ -156,7 +156,7 @@ def _verrou_court(fichier, attente=1.0):
             return cle
         except FileExistsError:
             try:
-                if _t.time() - os.stat(cle).st_mtime > 10.0:
+                if _t.time() - os.stat(cle).st_mtime > 30.0:
                     os.unlink(cle)  # verrou orphelin (crash) : repris
                     continue
             except OSError:
