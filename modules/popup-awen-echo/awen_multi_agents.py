@@ -410,6 +410,20 @@ def _mutex_unique(path):
 # ---------------------------------------------------------------- affichage Tk
 
 
+def battement_multi():
+    """Battement de coeur sur disque (state/awen_multi_agents_coeur.json) pour la sonde PBO."""
+    try:
+        dossier = os.path.join(os.path.dirname(os.path.abspath(__file__)), "state")
+        os.makedirs(dossier, exist_ok=True)
+        cible = os.path.join(dossier, "awen_multi_agents_coeur.json")
+        tmp = cible + "." + str(os.getpid()) + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump({"pid": os.getpid(), "maj": datetime.now(timezone.utc).isoformat(timespec="seconds")}, f)
+        os.replace(tmp, cible)
+    except OSError:
+        pass
+
+
 class Panneau(tk.Tk):
     PETIT = (380, 96)
     LARGE = 470
@@ -463,6 +477,7 @@ class Panneau(tk.Tk):
         self.c.tag_bind("btn_close", "<Button-1>", lambda e: self._fermer())
         self.c.tag_bind("ligne_termines", "<Button-1>", lambda e: self._plie())
         self._tick = 0
+        battement_multi()
         self._dessiner()
         self.after(100, self._anim)
 
@@ -623,6 +638,8 @@ class Panneau(tk.Tk):
 
     def _anim(self):
         self._tick += 1
+        if self._tick % 300 == 0:   # ~30 s
+            battement_multi()
         self._lire()
         self._dessiner()
         if self._tick % 40 == 0:  # toutes les ~4 s : écran / DPI / discret

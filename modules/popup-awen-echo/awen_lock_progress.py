@@ -215,6 +215,21 @@ def enregistrer_fenetre(path, hwnd, rect, cle=None):
         _liberer_verrou(verrou)
 
 
+def battement():
+    """Battement de coeur sur disque (state/awen_lock_progress_coeur.json) : la sonde PBO
+    distingue ainsi une veille vivante d'un processus orphelin (même règle que les veilleurs)."""
+    try:
+        dossier = os.path.join(os.path.dirname(os.path.abspath(__file__)), "state")
+        os.makedirs(dossier, exist_ok=True)
+        cible = os.path.join(dossier, "awen_lock_progress_coeur.json")
+        tmp = cible + "." + str(os.getpid()) + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump({"pid": os.getpid(), "maj": datetime.now(timezone.utc).isoformat(timespec="seconds")}, f)
+        os.replace(tmp, cible)
+    except OSError:
+        pass
+
+
 class Popup(tk.Tk):
     PETIT = (400, 140)
     GRAND = (560, 196)
@@ -252,6 +267,8 @@ class Popup(tk.Tk):
         self._lire()
         self.update_idletasks()
         _verre(_hwnd(self))
+        battement()
+        self._battements = 0
         enregistrer_fenetre(self.path, _hwnd(self), (self.x, self.y, self.x + self.W, self.y + self.H))
         self.c.bind("<ButtonPress-1>", self._press)
         self.c.bind("<B1-Motion>", self._drag)
@@ -425,6 +442,9 @@ class Popup(tk.Tk):
             return None
 
     def _anim(self):
+        self._battements += 1
+        if self._battements % 600 == 0:   # ~30 s
+            battement()
         self._lire()
         cible = self._pourcentage()
         self.pct_anim = 0.0 if cible is None else self.pct_anim + (cible - self.pct_anim) * 0.08

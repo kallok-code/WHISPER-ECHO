@@ -70,3 +70,6 @@ __pycache__/
 .venv/
 .DS_Store
 Thumbs.db
+
+# battements de coeur des popups (état local, pas du code)
+modules/popup-awen-echo/state/
