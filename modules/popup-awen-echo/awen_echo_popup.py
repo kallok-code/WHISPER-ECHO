@@ -32,6 +32,21 @@ SUB     = "#9baec2"
 
 NIVEAUX = {"info": GOLD, "ok": CYAN, "alerte": GOLD, "bloque": BLUSH}
 
+MAX_VIE_S = 4 * 3600      # 14400 s : garde absolue, même en --persistant
+
+
+def duree_vie(secondes, persistant=False, progression=None):
+    """Durée d'affichage : jamais plus de 14400 s, 4 s après 100 %, sinon la valeur demandée."""
+    if persistant:
+        duree = MAX_VIE_S
+    else:
+        duree = secondes if secondes and secondes > 0 else MAX_VIE_S
+    duree = min(duree, MAX_VIE_S)
+    pct = progression
+    if pct is not None and pct >= 100:
+        duree = min(duree, 4.0)
+    return duree
+
 
 # ---- verre (acrylic) -------------------------------------------------------
 class _ACCENT_POLICY(ctypes.Structure):
@@ -96,8 +111,9 @@ class Popup(tk.Tk):
         self.bind("<Escape>", lambda e: self.destroy())
 
         self._t = 0
-        if a.secondes and a.secondes > 0:
-            self.after(int(a.secondes * 1000), self.destroy)
+        vie = duree_vie(a.secondes, a.persistant, a.progression)
+        if vie and vie > 0:
+            self.after(int(vie * 1000), self.destroy)
         self._animer()
 
     def _pgon(self, x1, y1, x2, y2, r, **kw):
