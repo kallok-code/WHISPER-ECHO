@@ -681,3 +681,9 @@ body.docs-page {
   .doc dl > div { grid-template-columns: minmax(0, 1fr); }
   .doc pre { font-size: .8125rem; padding: .75rem; }
 }
+/* WHISPER-ECHO — polish AWEN 2026-12-17 : dimensions, mise en page, lisibilité */
+.whisper-panel{width:min(100%,460px)!important;max-width:calc(100vw - 24px)!important;max-height:calc(100dvh - 96px)!important;margin:0 auto 16px!important;position:relative!important;inset:auto!important;border-radius:18px!important;overflow:hidden;display:flex;flex-direction:column}
+.whisper-panel .panel-tabs nav{display:flex;gap:6px;flex-wrap:wrap}
+.whisper-panel .tab{min-height:36px;padding:0 14px;border-radius:10px}
+.brand{position:relative!important;margin:18px auto 10px;text-align:center;width:100%}
+@media (max-width:520px){.whisper-panel{max-width:calc(100vw - 16px)!important;max-height:calc(100dvh - 84px)!important}.brand-name{font-size:1.15rem}}
