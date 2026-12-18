@@ -20,16 +20,26 @@ from datetime import datetime, timezone
 import tkinter as tk
 from tkinter import font as tkfont
 
-BG      = "#040e18"   # fond AWEN
-PANN1   = "#0b1c28"   # panneau haut
-PANN2   = "#07131c"   # panneau bas
-INK     = "#fff9e9"
-SUB     = "#a4b9c3"
-CYAN    = "#7fd9cb"
+# Palette « OR R17 » — design/tokens.json : surface #101d29, text #eafaff, accent #7fe8ff, focus #efd294
+BG      = "#060f19"   # fond AWEN (Midnight Ink)
+PANN1   = "#16304a"   # verre haut (Liquid Diamond)
+PANN2   = "#0a1725"   # verre bas
+INK     = "#eafaff"
+SUB     = "#9fb6cc"
+CYAN    = "#7fe8ff"
 GOLD    = "#efd294"
-GRIS    = "#263a47"
+GRIS    = "#22384c"
+GLOSS   = "#ffffff"   # reflets spéculaires du verre
 
-ETAT_DEFAUT = os.path.join(os.environ.get("AWEN_POPUP_DIR", os.getcwd()), "LOCK_PROGRESS.json")
+def _dossier_etat():
+    """Dossier d'état partagé par TOUS les agents (Whisper = source unique)."""
+    d = os.environ.get("AWEN_POPUP_DIR")
+    if d:
+        return d
+    return os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "AWEN_ECHO")
+
+
+ETAT_DEFAUT = os.path.join(_dossier_etat(), "LOCK_PROGRESS.json")
 
 
 class _AP(ctypes.Structure):
@@ -49,7 +59,7 @@ def _hwnd(root):
 
 def _verre(hwnd):
     try:
-        pol = _AP(4, 2, 0xC01F120A, 0)      # acrylic + teinte sombre semi-transparente
+        pol = _AP(4, 2, 0xD82A1A0C, 0)      # acrylic + teinte sombre #0c1a2a, alpha 216 (verre premium)
         dat = _WD(19, ctypes.cast(ctypes.pointer(pol), ctypes.c_void_p), ctypes.sizeof(pol))
         ctypes.windll.user32.SetWindowCompositionAttribute(wt.HWND(hwnd), ctypes.byref(dat))
     except Exception:
@@ -366,7 +376,11 @@ class Popup(tk.Tk):
         for i in range(seg):
             x0 = 10 + (W - 20) * i / seg
             c.create_line(x0, 1, x0 + (W-20)/seg + 1, 1, fill=_mix(GOLD, CYAN, i/(seg-1)), width=1)
-        self._pgon(1, 1, W-1, H-1, 16, fill="", outline="#1b343f", width=1)
+        # ---- glassmorphism premium : gloss haut, liseré interne, éclat diamant ----
+        c.create_polygon(4, 3, W - 4, 3, W - 28, 26, 4, 26, fill=_mix(PANN1, GLOSS, 0.10), outline="")
+        c.create_polygon(6, 4, 34, 4, 20, 14, 6, 14, fill=_mix(CYAN, GLOSS, 0.40), outline="")
+        self._pgon(4, 4, W - 4, H - 4, 13, fill="", outline=_mix(PANN1, GLOSS, 0.22), width=1)
+        self._pgon(1, 1, W-1, H-1, 16, fill="", outline=_mix(CYAN, PANN2, 0.30), width=1)
 
         # ---- contrôles discrets ----
         c.create_text(W-34, 13, text="–", fill=SUB, font=("Segoe UI", 10), tags="btn_moins")

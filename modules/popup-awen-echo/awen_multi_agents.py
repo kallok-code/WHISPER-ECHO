@@ -40,7 +40,7 @@ INK, SUB, CYAN, GOLD, GRIS = base.INK, base.SUB, base.CYAN, base.GOLD, base.GRIS
 VERT = "#7fd9a8"
 ROUGE = "#ff8a80"
 
-ETAT_DEFAUT = os.path.join(os.environ.get("AWEN_POPUP_DIR", os.getcwd()), "AWEN_AGENTS.json")
+ETAT_DEFAUT = os.path.join(base._dossier_etat(), "AWEN_AGENTS.json")
 ETATS = ("actif", "attente", "termine", "erreur")
 FAMILLES = ("info", "attente", "erreur", "blocage")
 PRIORITE = {"info": 1, "attente": 2, "erreur": 3, "blocage": 3}
@@ -685,6 +685,11 @@ class Panneau(tk.Tk):
         c.create_polygon(12, 0, W - 40, 0, 12, 44, fill=base._mix(PANN1, BG, 0.55), outline="")
         c.create_line(14, 1, W - 14, 1, fill=GOLD, width=1)
         c.create_line(W - 180, H - 1, W - 14, H - 1, fill=CYAN, width=1)
+        # glassmorphism premium : gloss haut, liseré interne, éclat diamant (même verre que la bulle)
+        c.create_polygon(3, 2, W - 3, 2, W - 26, 22, 3, 22, fill=base._mix(PANN1, base.GLOSS, 0.10), outline="")
+        c.create_polygon(5, 3, 30, 3, 18, 12, 5, 12, fill=base._mix(CYAN, base.GLOSS, 0.40), outline="")
+        c.create_rectangle(3, 3, W - 3, H - 3, fill="", outline=base._mix(PANN1, base.GLOSS, 0.22))
+        c.create_rectangle(1, 1, W - 1, H - 1, fill="", outline=base._mix(CYAN, PANN2, 0.30))
 
         etat = self.etat
         sim = bool(etat.get("simulation"))
@@ -715,6 +720,7 @@ class Panneau(tk.Tk):
                 txt = f"⚑ {notif.get('agent')} : {notif.get('message')}"
                 txt, s2 = self._fit(txt, W - 32, 9, 7)
                 col = ROUGE if notif.get("famille") in ("erreur", "blocage") else GOLD
+                self._pastille(c, 10, 46, W - 10, 72, base._mix(PANN2, col, 0.16), base._mix(col, base.GLOSS, 0.25))
                 c.create_text(16, 58, anchor="w", text=txt, fill=col, font=("Segoe UI", s2, "bold"))
                 c.create_text(16, H - 16, anchor="w", text="double-clic : détail de l'équipe",
                               fill=SUB, font=("Segoe UI", 7))
@@ -764,7 +770,14 @@ class Panneau(tk.Tk):
             txt = f"⚑ {notif.get('agent')} : {notif.get('message')}"
             txt, s2 = self._fit(txt, W - 32, 8, 7)
             col = ROUGE if notif.get("famille") in ("erreur", "blocage") else GOLD
+            self._pastille(c, 10, H - 26, W - 10, H - 4, base._mix(PANN2, col, 0.16), base._mix(col, base.GLOSS, 0.25))
             c.create_text(16, H - 14, anchor="w", text=txt, fill=col, font=("Segoe UI", s2, "bold"))
+
+    def _pastille(self, c, x1, y1, x2, y2, fill, outline):
+        """Verre arrondi pour une ligne de notification (même langage que la bulle)."""
+        r = 8
+        pts = [x1 + r, y1, x2 - r, y1, x2, y1 + r, x2, y2 - r, x2 - r, y2, x1 + r, y2, x1, y2 - r, x1, y1 + r]
+        c.create_polygon(pts, smooth=True, fill=fill, outline=outline)
 
     def _texte_agent(self, a):
         p = pct_valide(a.get("pct"))
