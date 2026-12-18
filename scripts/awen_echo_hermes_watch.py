@@ -76,8 +76,8 @@ def une_passe(db, etat, fenetre=240.0, maximum=4):
     avant = set(_lire_pubs(etat))
     for aid in avant - publies:
         try:
+            # session devenue inactive : on la marque terminée (elle reste visible dans le groupe « terminés »)
             ma.maj_agent(os.path.abspath(etat), aid, etat="termine", pct=100)
-            ma.retirer(os.path.abspath(etat), aid)
         except Exception:
             pass
     _ecrire_pubs(etat, publies)
