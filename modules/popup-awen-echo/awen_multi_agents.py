@@ -271,6 +271,9 @@ def maj_agent(path, agent_id, **champs):
         for k, v in champs.items():
             if k == "pct":
                 v = pct_valide(v)
+                if v is None:
+                    cible["pct"] = None
+                    continue
             if k == "etat" and v not in ETATS:
                 raise ValueError(f"état invalide : {v}")
             if k == "depuis" and v and not cible.get("depuis"):
@@ -282,6 +285,8 @@ def maj_agent(path, agent_id, **champs):
                 cible[k] = v
         if champs.get("etat") == "actif" and not cible.get("depuis"):
             cible["depuis"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        if champs.get("etat") == "actif":
+            cible.pop("archive", None)
         cible["maj"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
         d["maj"] = cible["maj"]
         _ecrire_atomique(path, d)

@@ -182,6 +182,17 @@ class TestCLI(unittest.TestCase):
         self.assertEqual(d["agents"][1].get("pct"), None)  # non fourni = pas inventé
         self.assertEqual(d["_ordre"], [["flash", 0], ["sa-1", 1]])
 
+    def test_pct_none_efface_et_actif_sort_de_l_archive(self):
+        self.run_cli("maj", "--agent", "reprise", "--etat", "termine", "--pct", "100")
+        chemin = self.f
+        d = json.loads(open(chemin, encoding="utf-8").read())
+        for a in d["agents"]:
+            if a["id"] == "reprise":
+                a["archive"] = True
+        open(chemin, "w", encoding="utf-8").write(json.dumps(d))
+        r = json.loads(self.run_cli("maj", "--agent", "reprise", "--etat", "actif", "--pct", "none"))
+        self.assertIsNone(r.get("pct"))
+        self.assertNotIn("archive", json.loads(self.run_cli("resume"))["agents"][0])
     def test_etat_invalide_refuse(self):
         r = subprocess.run([PY, SCRIPT, "maj", "--agent", "x", "--etat", "peut-etre", "--etat-fichier", self.f],
                            capture_output=True, text=True, encoding="utf-8", timeout=30)
