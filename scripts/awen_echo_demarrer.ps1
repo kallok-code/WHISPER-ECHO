@@ -13,3 +13,6 @@ Start-Process $py "$root\scripts\awen_echo_libellule_watch.py --boucle 30"
 Start-Process $py "$root\scripts\awen_echo_cline_watch.py --boucle 30"
 Start-Sleep -Seconds 2
 "AWEN ECHO : panneau + 3 veilleurs lancés."
+
+# Vérification de santé (V2)
+& 'C:\Users\inves\AppData\Local\Python\pythoncore-3.14-64\python.exe' "$root\scripts\awen_echo_sante.py"
