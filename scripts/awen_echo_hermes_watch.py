@@ -71,7 +71,7 @@ def une_passe(db, etat, fenetre=240.0, maximum=4):
         aid = "hermes:" + str(s["id"])[:16]
         titre = (s.get("title") or "session Hermes").strip()[:60]
         ma.maj_agent(os.path.abspath(etat), aid, etat="actif", modele=str(s.get("model") or ""),
-                     mission=titre, pct=None)
+                     mission=titre, pct=None, archive=False)
         publies.add(aid)
     avant = set(_lire_pubs(etat))
     for aid in avant - publies:
