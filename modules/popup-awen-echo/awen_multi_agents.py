@@ -821,8 +821,10 @@ class Panneau(tk.Tk):
 
     def _texte_agent(self, a):
         p = pct_valide(a.get("pct"))
-        surf = surface_agent(a.get("id"))
-        morceaux = ([f"[{surf}]"] if surf else []) + [str(a.get("id")), "·", str(a.get("etat"))]
+        raw = str(a.get("id"))
+        surf = surface_agent(raw)
+        nom = raw.split(":", 1)[1] if surf else raw
+        morceaux = ([f"[{surf}]"] if surf else []) + [nom, "·", str(a.get("etat"))]
         if p is not None:
             morceaux.append(f"· {p:.0f} %")
         if a.get("modele"):
