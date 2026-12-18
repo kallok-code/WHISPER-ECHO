@@ -45,6 +45,33 @@ ETATS = ("actif", "attente", "termine", "erreur")
 FAMILLES = ("info", "attente", "erreur", "blocage")
 PRIORITE = {"info": 1, "attente": 2, "erreur": 3, "blocage": 3}
 COULEUR_ETAT = {"actif": CYAN, "attente": GOLD, "termine": VERT, "erreur": ROUGE}
+SURFACES = ("hermes", "vscode", "cline", "chatgpt", "libellule")
+COULEUR_SURFACE = {"hermes": "#7fe8ff", "vscode": "#6aa9ff", "cline": "#f0b18b",
+                   "chatgpt": "#8ce6b7", "libellule": "#c6a5ff"}
+
+
+def surface_agent(aid):
+    """Badge de surface : préfixe `hermes:` / `vscode:` / `cline:` / `chatgpt:` / `libellule:`."""
+    s = str(aid or "")
+    if ":" in s and s.split(":", 1)[0] in SURFACES:
+        return s.split(":", 1)[0]
+    return ""
+
+
+def jouer_cue(famille):
+    """Cue audio R17 — son VOLONTAIRE : inactif sauf AWEN_ECHO_SON=1 (jamais de bruit implicite)."""
+    if os.environ.get("AWEN_ECHO_SON") != "1":
+        return False
+    try:
+        import winsound
+        nom = {"erreur": "error.wav", "blocage": "error.wav", "attente": "attention.wav"}.get(famille, "message.wav")
+        chemin = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "audio", nom)
+        if os.path.isfile(chemin):
+            winsound.PlaySound(chemin, winsound.SND_FILENAME | winsound.SND_ASYNC)
+            return True
+    except Exception:
+        pass
+    return False
 
 # ---------------------------------------------------------------- logique pure
 
@@ -477,6 +504,7 @@ class Panneau(tk.Tk):
         self.c.tag_bind("btn_close", "<Button-1>", lambda e: self._fermer())
         self.c.tag_bind("ligne_termines", "<Button-1>", lambda e: self._plie())
         self._tick = 0
+        self._notif_vue = None
         battement_multi()
         self._dessiner()
         self.after(100, self._anim)
@@ -715,6 +743,9 @@ class Panneau(tk.Tk):
         c.create_text(16, 38, anchor="w", text=resume, fill=SUB, font=("Segoe UI", 8))
 
         notif = choisir_notification(etat.get("notifications"), secondes=self.toast_s)
+        if notif and notif.get("id") != getattr(self, "_notif_vue", None):
+            self._notif_vue = notif.get("id")
+            jouer_cue(notif.get("famille"))
         if not self.grand:
             if notif:
                 txt = f"⚑ {notif.get('agent')} : {notif.get('message')}"
@@ -751,11 +782,20 @@ class Panneau(tk.Tk):
                 if prof:
                     c.create_text(x0 - 10, y + 10, text="└", fill=SUB, font=("Segoe UI", 9))
                 c.create_oval(x0, y + 6, x0 + 8, y + 14, fill=col, outline="")
-                txt = str(a.get("id"))
+                raw = str(a.get("id"))
+                surf = surface_agent(raw)
+                txt = raw.split(":", 1)[1] if surf else raw
                 if prof:
                     txt = txt[-26:]
-                txt, s = self._fit(txt, 150 if prof else 170, 9, 7)
-                c.create_text(x0 + 14, y + 10, anchor="w", text=txt, fill=INK,
+                lx = 0
+                if surf:
+                    from tkinter import font as tkfont
+                    badge = f"[{surf}]"
+                    lx = tkfont.Font(family="Segoe UI", size=7, weight="bold").measure(badge) + 6
+                    c.create_text(x0 + 14, y + 10, anchor="w", text=badge,
+                                  fill=COULEUR_SURFACE.get(surf, SUB), font=("Segoe UI", 7, "bold"))
+                txt, s = self._fit(txt, max(30, 144 - lx), 9, 7)
+                c.create_text(x0 + 14 + lx, y + 10, anchor="w", text=txt, fill=INK,
                               font=("Segoe UI", s, "bold" if not prof else "normal"))
                 modele = str(a.get("modele") or "modèle ?")
                 modele, sm = self._fit(modele, 92, 7, 6)
@@ -781,7 +821,8 @@ class Panneau(tk.Tk):
 
     def _texte_agent(self, a):
         p = pct_valide(a.get("pct"))
-        morceaux = [str(a.get("id")), "·", str(a.get("etat"))]
+        surf = surface_agent(a.get("id"))
+        morceaux = ([f"[{surf}]"] if surf else []) + [str(a.get("id")), "·", str(a.get("etat"))]
         if p is not None:
             morceaux.append(f"· {p:.0f} %")
         if a.get("modele"):

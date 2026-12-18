@@ -102,6 +102,28 @@ def _position(zone, x, y, largeur, hauteur):
     return max(gauche, min(x, droite - largeur)), max(haut, min(y, bas - hauteur))
 
 
+def _assainir_bubble_rect(zone, largeur, hauteur):
+    """E5 : un bubble_rect.json laissé hors écran (ex. 3748,253 sur un écran 2560) est ramené dans la zone."""
+    p = os.path.join(_dossier_etat(), "bubble_rect.json")
+    try:
+        with open(p, encoding="utf-8") as f:
+            d = json.load(f)
+        x, y = int(d.get("x")), int(d.get("y"))
+    except (OSError, ValueError, TypeError):
+        return None
+    nx, ny = _position(zone, x, y, largeur, hauteur)
+    if (nx, ny) == (x, y):
+        return None
+    try:
+        tmp = p + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump({"x": nx, "y": ny}, f)
+        os.replace(tmp, p)
+        return {"avant": [x, y], "apres": [nx, ny]}
+    except OSError:
+        return None
+
+
 def _mix(c1, c2, k):
     a = [int(c1[i:i+2], 16) for i in (1, 3, 5)]
     b = [int(c2[i:i+2], 16) for i in (1, 3, 5)]
@@ -269,6 +291,7 @@ class Popup(tk.Tk):
             self.x = sw - self.W - 16
             self.y = sh - self.H - 50 - self.y_offset
         self.x, self.y = _position(_zone(self), self.x, self.y, self.W, self.H)
+        self.rect_repare = _assainir_bubble_rect(_zone(self), self.W, self.H)
         self.geometry(f"{self.W}x{self.H}+{self.x}+{self.y}")
         self.c = tk.Canvas(self, width=self.W, height=self.H, bg=BG, highlightthickness=0, bd=0)
         self.c.pack(fill="both", expand=True)

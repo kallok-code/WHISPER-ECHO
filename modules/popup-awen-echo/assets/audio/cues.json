@@ -1,0 +1,90 @@
+[
+  {
+    "id": "ready",
+    "label": "Disponible",
+    "hz": [
+      440,
+      660
+    ],
+    "file": "ready.wav"
+  },
+  {
+    "id": "message",
+    "label": "Message reçu",
+    "hz": [
+      660
+    ],
+    "file": "message.wav"
+  },
+  {
+    "id": "start",
+    "label": "Mission démarrée",
+    "hz": [
+      330,
+      440
+    ],
+    "file": "start.wav"
+  },
+  {
+    "id": "done",
+    "label": "Mission terminée",
+    "hz": [
+      440,
+      550,
+      660
+    ],
+    "file": "done.wav"
+  },
+  {
+    "id": "attention",
+    "label": "Attention requise",
+    "hz": [
+      440,
+      440
+    ],
+    "file": "attention.wav"
+  },
+  {
+    "id": "error",
+    "label": "Erreur",
+    "hz": [
+      440,
+      294
+    ],
+    "file": "error.wav"
+  },
+  {
+    "id": "confirm",
+    "label": "Confirmation",
+    "hz": [
+      550,
+      660
+    ],
+    "file": "confirm.wav"
+  },
+  {
+    "id": "offline",
+    "label": "Connexion perdue",
+    "hz": [
+      330,
+      220
+    ],
+    "file": "offline.wav"
+  },
+  {
+    "id": "mic-on",
+    "label": "Micro ouvert",
+    "hz": [
+      520
+    ],
+    "file": "mic-on.wav"
+  },
+  {
+    "id": "mic-off",
+    "label": "Micro fermé",
+    "hz": [
+      390
+    ],
+    "file": "mic-off.wav"
+  }
+]

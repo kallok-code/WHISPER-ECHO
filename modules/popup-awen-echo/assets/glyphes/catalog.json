@@ -1,0 +1,903 @@
+[
+  {
+    "category": "Émotions",
+    "glyph": "😀",
+    "label": "GRINNING FACE"
+  },
+  {
+    "category": "Émotions",
+    "glyph": "😄",
+    "label": "SMILING FACE WITH OPEN MOUTH AND SMILING EYES"
+  },
+  {
+    "category": "Émotions",
+    "glyph": "😂",
+    "label": "FACE WITH TEARS OF JOY"
+  },
+  {
+    "category": "Émotions",
+    "glyph": "🙂",
+    "label": "SLIGHTLY SMILING FACE"
+  },
+  {
+    "category": "Émotions",
+    "glyph": "😉",
+    "label": "WINKING FACE"
+  },
+  {
+    "category": "Émotions",
+    "glyph": "😍",
+    "label": "SMILING FACE WITH HEART-SHAPED EYES"
+  },
+  {
+    "category": "Émotions",
+    "glyph": "🥰",
+    "label": "SMILING FACE WITH SMILING EYES AND THREE HEARTS"
+  },
+  {
+    "category": "Émotions",
+    "glyph": "😎",
+    "label": "SMILING FACE WITH SUNGLASSES"
+  },
+  {
+    "category": "Émotions",
+    "glyph": "🤔",
+    "label": "THINKING FACE"
+  },
+  {
+    "category": "Émotions",
+    "glyph": "😮",
+    "label": "FACE WITH OPEN MOUTH"
+  },
+  {
+    "category": "Émotions",
+    "glyph": "😢",
+    "label": "CRYING FACE"
+  },
+  {
+    "category": "Émotions",
+    "glyph": "😡",
+    "label": "POUTING FACE"
+  },
+  {
+    "category": "Émotions",
+    "glyph": "😴",
+    "label": "SLEEPING FACE"
+  },
+  {
+    "category": "Émotions",
+    "glyph": "😌",
+    "label": "RELIEVED FACE"
+  },
+  {
+    "category": "Émotions",
+    "glyph": "🤩",
+    "label": "GRINNING FACE WITH STAR EYES"
+  },
+  {
+    "category": "Émotions",
+    "glyph": "😅",
+    "label": "SMILING FACE WITH OPEN MOUTH AND COLD SWEAT"
+  },
+  {
+    "category": "Émotions",
+    "glyph": "🙃",
+    "label": "UPSIDE-DOWN FACE"
+  },
+  {
+    "category": "Émotions",
+    "glyph": "🥳",
+    "label": "FACE WITH PARTY HORN AND PARTY HAT"
+  },
+  {
+    "category": "Émotions",
+    "glyph": "😬",
+    "label": "GRIMACING FACE"
+  },
+  {
+    "category": "Émotions",
+    "glyph": "😇",
+    "label": "SMILING FACE WITH HALO"
+  },
+  {
+    "category": "Actions",
+    "glyph": "👍",
+    "label": "THUMBS UP SIGN"
+  },
+  {
+    "category": "Actions",
+    "glyph": "👎",
+    "label": "THUMBS DOWN SIGN"
+  },
+  {
+    "category": "Actions",
+    "glyph": "👋",
+    "label": "WAVING HAND SIGN"
+  },
+  {
+    "category": "Actions",
+    "glyph": "🙏",
+    "label": "PERSON WITH FOLDED HANDS"
+  },
+  {
+    "category": "Actions",
+    "glyph": "🤝",
+    "label": "HANDSHAKE"
+  },
+  {
+    "category": "Actions",
+    "glyph": "💪",
+    "label": "FLEXED BICEPS"
+  },
+  {
+    "category": "Actions",
+    "glyph": "👀",
+    "label": "EYES"
+  },
+  {
+    "category": "Actions",
+    "glyph": "🛑",
+    "label": "OCTAGONAL SIGN"
+  },
+  {
+    "category": "Actions",
+    "glyph": "✅",
+    "label": "WHITE HEAVY CHECK MARK"
+  },
+  {
+    "category": "Actions",
+    "glyph": "❌",
+    "label": "CROSS MARK"
+  },
+  {
+    "category": "Actions",
+    "glyph": "🔄",
+    "label": "ANTICLOCKWISE DOWNWARDS AND UPWARDS OPEN CIRCLE ARROWS"
+  },
+  {
+    "category": "Actions",
+    "glyph": "🔍",
+    "label": "LEFT-POINTING MAGNIFYING GLASS"
+  },
+  {
+    "category": "Actions",
+    "glyph": "📝",
+    "label": "MEMO"
+  },
+  {
+    "category": "Actions",
+    "glyph": "💬",
+    "label": "SPEECH BALLOON"
+  },
+  {
+    "category": "Actions",
+    "glyph": "🎤",
+    "label": "MICROPHONE"
+  },
+  {
+    "category": "Actions",
+    "glyph": "🔊",
+    "label": "SPEAKER WITH THREE SOUND WAVES"
+  },
+  {
+    "category": "Actions",
+    "glyph": "🔇",
+    "label": "SPEAKER WITH CANCELLATION STROKE"
+  },
+  {
+    "category": "Actions",
+    "glyph": "⏸️",
+    "label": "DOUBLE VERTICAL BAR"
+  },
+  {
+    "category": "Actions",
+    "glyph": "▶️",
+    "label": "BLACK RIGHT-POINTING TRIANGLE"
+  },
+  {
+    "category": "Actions",
+    "glyph": "⏹️",
+    "label": "BLACK SQUARE FOR STOP"
+  },
+  {
+    "category": "SOUL PRIMAL",
+    "glyph": "🦋",
+    "label": "BUTTERFLY"
+  },
+  {
+    "category": "SOUL PRIMAL",
+    "glyph": "💎",
+    "label": "GEM STONE"
+  },
+  {
+    "category": "SOUL PRIMAL",
+    "glyph": "🔥",
+    "label": "FIRE"
+  },
+  {
+    "category": "SOUL PRIMAL",
+    "glyph": "🧬",
+    "label": "DNA DOUBLE HELIX"
+  },
+  {
+    "category": "SOUL PRIMAL",
+    "glyph": "🦉",
+    "label": "OWL"
+  },
+  {
+    "category": "SOUL PRIMAL",
+    "glyph": "🐉",
+    "label": "DRAGON"
+  },
+  {
+    "category": "SOUL PRIMAL",
+    "glyph": "🐺",
+    "label": "WOLF FACE"
+  },
+  {
+    "category": "SOUL PRIMAL",
+    "glyph": "🦅",
+    "label": "EAGLE"
+  },
+  {
+    "category": "SOUL PRIMAL",
+    "glyph": "🌙",
+    "label": "CRESCENT MOON"
+  },
+  {
+    "category": "SOUL PRIMAL",
+    "glyph": "☀️",
+    "label": "BLACK SUN WITH RAYS"
+  },
+  {
+    "category": "SOUL PRIMAL",
+    "glyph": "🌿",
+    "label": "HERB"
+  },
+  {
+    "category": "SOUL PRIMAL",
+    "glyph": "⚡",
+    "label": "HIGH VOLTAGE SIGN"
+  },
+  {
+    "category": "SOUL PRIMAL",
+    "glyph": "🗝️",
+    "label": "OLD KEY"
+  },
+  {
+    "category": "SOUL PRIMAL",
+    "glyph": "🧭",
+    "label": "COMPASS"
+  },
+  {
+    "category": "SOUL PRIMAL",
+    "glyph": "🛡️",
+    "label": "SHIELD"
+  },
+  {
+    "category": "SOUL PRIMAL",
+    "glyph": "⚒️",
+    "label": "HAMMER AND PICK"
+  },
+  {
+    "category": "SOUL PRIMAL",
+    "glyph": "🎨",
+    "label": "ARTIST PALETTE"
+  },
+  {
+    "category": "SOUL PRIMAL",
+    "glyph": "🎼",
+    "label": "MUSICAL SCORE"
+  },
+  {
+    "category": "SOUL PRIMAL",
+    "glyph": "🧠",
+    "label": "BRAIN"
+  },
+  {
+    "category": "SOUL PRIMAL",
+    "glyph": "🌀",
+    "label": "CYCLONE"
+  },
+  {
+    "category": "Symboles",
+    "glyph": "∞",
+    "label": "INFINITY"
+  },
+  {
+    "category": "Symboles",
+    "glyph": "◈",
+    "label": "WHITE DIAMOND CONTAINING BLACK SMALL DIAMOND"
+  },
+  {
+    "category": "Symboles",
+    "glyph": "◇",
+    "label": "WHITE DIAMOND"
+  },
+  {
+    "category": "Symboles",
+    "glyph": "◆",
+    "label": "BLACK DIAMOND"
+  },
+  {
+    "category": "Symboles",
+    "glyph": "✦",
+    "label": "BLACK FOUR POINTED STAR"
+  },
+  {
+    "category": "Symboles",
+    "glyph": "✧",
+    "label": "WHITE FOUR POINTED STAR"
+  },
+  {
+    "category": "Symboles",
+    "glyph": "☉",
+    "label": "SUN"
+  },
+  {
+    "category": "Symboles",
+    "glyph": "☽",
+    "label": "FIRST QUARTER MOON"
+  },
+  {
+    "category": "Symboles",
+    "glyph": "☿",
+    "label": "MERCURY"
+  },
+  {
+    "category": "Symboles",
+    "glyph": "♀",
+    "label": "FEMALE SIGN"
+  },
+  {
+    "category": "Symboles",
+    "glyph": "♂",
+    "label": "MALE SIGN"
+  },
+  {
+    "category": "Symboles",
+    "glyph": "⚖",
+    "label": "SCALES"
+  },
+  {
+    "category": "Symboles",
+    "glyph": "⚙",
+    "label": "GEAR"
+  },
+  {
+    "category": "Symboles",
+    "glyph": "⌘",
+    "label": "PLACE OF INTEREST SIGN"
+  },
+  {
+    "category": "Symboles",
+    "glyph": "⌁",
+    "label": "ELECTRIC ARROW"
+  },
+  {
+    "category": "Symboles",
+    "glyph": "⊕",
+    "label": "CIRCLED PLUS"
+  },
+  {
+    "category": "Symboles",
+    "glyph": "⊙",
+    "label": "CIRCLED DOT OPERATOR"
+  },
+  {
+    "category": "Symboles",
+    "glyph": "△",
+    "label": "WHITE UP-POINTING TRIANGLE"
+  },
+  {
+    "category": "Symboles",
+    "glyph": "▽",
+    "label": "WHITE DOWN-POINTING TRIANGLE"
+  },
+  {
+    "category": "Symboles",
+    "glyph": "⟡",
+    "label": "WHITE CONCAVE-SIDED DIAMOND"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᚠ",
+    "label": "RUNIC LETTER FEHU FEOH FE F"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᚡ",
+    "label": "RUNIC LETTER V"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᚢ",
+    "label": "RUNIC LETTER URUZ UR U"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᚣ",
+    "label": "RUNIC LETTER YR"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᚤ",
+    "label": "RUNIC LETTER Y"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᚥ",
+    "label": "RUNIC LETTER W"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᚦ",
+    "label": "RUNIC LETTER THURISAZ THURS THORN"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᚧ",
+    "label": "RUNIC LETTER ETH"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᚨ",
+    "label": "RUNIC LETTER ANSUZ A"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᚩ",
+    "label": "RUNIC LETTER OS O"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᚪ",
+    "label": "RUNIC LETTER AC A"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᚫ",
+    "label": "RUNIC LETTER AESC"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᚬ",
+    "label": "RUNIC LETTER LONG-BRANCH-OSS O"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᚭ",
+    "label": "RUNIC LETTER SHORT-TWIG-OSS O"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᚮ",
+    "label": "RUNIC LETTER O"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᚯ",
+    "label": "RUNIC LETTER OE"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᚰ",
+    "label": "RUNIC LETTER ON"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᚱ",
+    "label": "RUNIC LETTER RAIDO RAD REID R"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᚲ",
+    "label": "RUNIC LETTER KAUNA"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᚳ",
+    "label": "RUNIC LETTER CEN"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᚴ",
+    "label": "RUNIC LETTER KAUN K"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᚵ",
+    "label": "RUNIC LETTER G"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᚶ",
+    "label": "RUNIC LETTER ENG"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᚷ",
+    "label": "RUNIC LETTER GEBO GYFU G"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᚸ",
+    "label": "RUNIC LETTER GAR"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᚹ",
+    "label": "RUNIC LETTER WUNJO WYNN W"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᚺ",
+    "label": "RUNIC LETTER HAGLAZ H"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᚻ",
+    "label": "RUNIC LETTER HAEGL H"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᚼ",
+    "label": "RUNIC LETTER LONG-BRANCH-HAGALL H"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᚽ",
+    "label": "RUNIC LETTER SHORT-TWIG-HAGALL H"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᚾ",
+    "label": "RUNIC LETTER NAUDIZ NYD NAUD N"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᚿ",
+    "label": "RUNIC LETTER SHORT-TWIG-NAUD N"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᛀ",
+    "label": "RUNIC LETTER DOTTED-N"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᛁ",
+    "label": "RUNIC LETTER ISAZ IS ISS I"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᛂ",
+    "label": "RUNIC LETTER E"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᛃ",
+    "label": "RUNIC LETTER JERAN J"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᛄ",
+    "label": "RUNIC LETTER GER"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᛅ",
+    "label": "RUNIC LETTER LONG-BRANCH-AR AE"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᛆ",
+    "label": "RUNIC LETTER SHORT-TWIG-AR A"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᛇ",
+    "label": "RUNIC LETTER IWAZ EOH"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᛈ",
+    "label": "RUNIC LETTER PERTHO PEORTH P"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᛉ",
+    "label": "RUNIC LETTER ALGIZ EOLHX"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᛊ",
+    "label": "RUNIC LETTER SOWILO S"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᛋ",
+    "label": "RUNIC LETTER SIGEL LONG-BRANCH-SOL S"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᛌ",
+    "label": "RUNIC LETTER SHORT-TWIG-SOL S"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᛍ",
+    "label": "RUNIC LETTER C"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᛎ",
+    "label": "RUNIC LETTER Z"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᛏ",
+    "label": "RUNIC LETTER TIWAZ TIR TYR T"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᛐ",
+    "label": "RUNIC LETTER SHORT-TWIG-TYR T"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᛑ",
+    "label": "RUNIC LETTER D"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᛒ",
+    "label": "RUNIC LETTER BERKANAN BEORC BJARKAN B"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᛓ",
+    "label": "RUNIC LETTER SHORT-TWIG-BJARKAN B"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᛔ",
+    "label": "RUNIC LETTER DOTTED-P"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᛕ",
+    "label": "RUNIC LETTER OPEN-P"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᛖ",
+    "label": "RUNIC LETTER EHWAZ EH E"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᛗ",
+    "label": "RUNIC LETTER MANNAZ MAN M"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᛘ",
+    "label": "RUNIC LETTER LONG-BRANCH-MADR M"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᛙ",
+    "label": "RUNIC LETTER SHORT-TWIG-MADR M"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᛚ",
+    "label": "RUNIC LETTER LAUKAZ LAGU LOGR L"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᛛ",
+    "label": "RUNIC LETTER DOTTED-L"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᛜ",
+    "label": "RUNIC LETTER INGWAZ"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᛝ",
+    "label": "RUNIC LETTER ING"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᛞ",
+    "label": "RUNIC LETTER DAGAZ DAEG D"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᛟ",
+    "label": "RUNIC LETTER OTHALAN ETHEL O"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᛠ",
+    "label": "RUNIC LETTER EAR"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᛡ",
+    "label": "RUNIC LETTER IOR"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᛢ",
+    "label": "RUNIC LETTER CWEORTH"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᛣ",
+    "label": "RUNIC LETTER CALC"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᛤ",
+    "label": "RUNIC LETTER CEALC"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᛥ",
+    "label": "RUNIC LETTER STAN"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᛦ",
+    "label": "RUNIC LETTER LONG-BRANCH-YR"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᛧ",
+    "label": "RUNIC LETTER SHORT-TWIG-YR"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᛨ",
+    "label": "RUNIC LETTER ICELANDIC-YR"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᛩ",
+    "label": "RUNIC LETTER Q"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᛪ",
+    "label": "RUNIC LETTER X"
+  },
+  {
+    "category": "Runes",
+    "glyph": "᛫",
+    "label": "RUNIC SINGLE PUNCTUATION"
+  },
+  {
+    "category": "Runes",
+    "glyph": "᛬",
+    "label": "RUNIC MULTIPLE PUNCTUATION"
+  },
+  {
+    "category": "Runes",
+    "glyph": "᛭",
+    "label": "RUNIC CROSS PUNCTUATION"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᛮ",
+    "label": "RUNIC ARLAUG SYMBOL"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᛯ",
+    "label": "RUNIC TVIMADUR SYMBOL"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᛰ",
+    "label": "RUNIC BELGTHOR SYMBOL"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᛱ",
+    "label": "RUNIC LETTER K"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᛲ",
+    "label": "RUNIC LETTER SH"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᛳ",
+    "label": "RUNIC LETTER OO"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᛴ",
+    "label": "RUNIC LETTER FRANKS CASKET OS"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᛵ",
+    "label": "RUNIC LETTER FRANKS CASKET IS"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᛶ",
+    "label": "RUNIC LETTER FRANKS CASKET EH"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᛷ",
+    "label": "RUNIC LETTER FRANKS CASKET AC"
+  },
+  {
+    "category": "Runes",
+    "glyph": "ᛸ",
+    "label": "RUNIC LETTER FRANKS CASKET AESC"
+  },
+  {
+    "category": "Animations",
+    "glyph": "◈",
+    "label": "libellule",
+    "asset": "glyphs/libellule.gif",
+    "still": "glyphs/libellule.png"
+  },
+  {
+    "category": "Animations",
+    "glyph": "◈",
+    "label": "forge",
+    "asset": "glyphs/forge.gif",
+    "still": "glyphs/forge.png"
+  },
+  {
+    "category": "Animations",
+    "glyph": "◈",
+    "label": "meditation",
+    "asset": "glyphs/meditation.gif",
+    "still": "glyphs/meditation.png"
+  },
+  {
+    "category": "Animations",
+    "glyph": "◈",
+    "label": "sherlock",
+    "asset": "glyphs/sherlock.gif",
+    "still": "glyphs/sherlock.png"
+  },
+  {
+    "category": "Animations",
+    "glyph": "◈",
+    "label": "evals",
+    "asset": "glyphs/evals.gif",
+    "still": "glyphs/evals.png"
+  },
+  {
+    "category": "Animations",
+    "glyph": "◈",
+    "label": "stop",
+    "asset": "glyphs/stop.gif",
+    "still": "glyphs/stop.png"
+  },
+  {
+    "category": "Animations",
+    "glyph": "◈",
+    "label": "echo",
+    "asset": "glyphs/echo.gif",
+    "still": "glyphs/echo.png"
+  },
+  {
+    "category": "Animations",
+    "glyph": "◈",
+    "label": "muses",
+    "asset": "glyphs/muses.gif",
+    "still": "glyphs/muses.png"
+  }
+]
