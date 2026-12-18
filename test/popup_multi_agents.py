@@ -248,6 +248,30 @@ class TestRobustesse(unittest.TestCase):
         self.assertEqual(hs["autre"]["ecran"], 1)
         self.assertFalse(os.path.exists(pos + ".lock"))
 
+    def test_retention_archive_les_termines_anciens(self):
+        now = datetime.now(timezone.utc)
+        ancien = (now - timedelta(hours=2)).isoformat(timespec="seconds")
+        recent = (now - timedelta(minutes=5)).isoformat(timespec="seconds")
+        etat = {"equipe": "T", "agents": [
+            {"id": "vieux-termine", "etat": "termine", "maj": ancien},
+            {"id": "recent-termine", "etat": "termine", "maj": recent},
+            {"id": "actif-ancien", "etat": "actif", "maj": ancien},
+            {"id": "attente-ancienne", "etat": "attente", "maj": ancien},
+        ], "notifications": []}
+        with open(self.f, "w", encoding="utf-8") as f:
+            json.dump(etat, f)
+        archives = m.archiver_termines(self.f, age_minutes=60.0, maintenant=now)
+        self.assertEqual(archives, ["vieux-termine"])
+        d = m.lire_etat(self.f)
+        par_id = {a["id"]: a for a in d["agents"]}
+        self.assertTrue(par_id["vieux-termine"].get("archive"))
+        self.assertFalse(par_id["recent-termine"].get("archive"))
+        self.assertFalse(par_id["actif-ancien"].get("archive"))
+        self.assertFalse(par_id["attente-ancienne"].get("archive"))
+        # historique conserve, deuxieme passe idempotente
+        self.assertEqual(len(d["agents"]), 4)
+        self.assertEqual(m.archiver_termines(self.f, age_minutes=60.0, maintenant=now), [])
+
     def test_registre_global_et_rects(self):
         with patch.dict(os.environ, {"LOCALAPPDATA": self.tmp}):
             attendu = os.path.join(self.tmp, "AWEN_ECHO", "AWEN_FENETRES.json")

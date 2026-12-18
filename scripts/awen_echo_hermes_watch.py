@@ -81,6 +81,10 @@ def une_passe(db, etat, fenetre=240.0, maximum=4):
         except Exception:
             pass
     _ecrire_pubs(etat, publies)
+    try:
+        ma.archiver_termines(os.path.abspath(etat))
+    except Exception:
+        pass
     return sorted(publies)
 
 

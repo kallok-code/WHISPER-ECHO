@@ -322,6 +322,31 @@ def retirer(path, agent_id):
     return maj_agent(path, agent_id, archive=True, etat="termine")
 
 
+def archiver_termines(path, age_minutes=60.0, maintenant=None):
+    """Rétention : archive (sans perdre l'historique) les agents « termine » dont la maj
+    dépasse age_minutes. Les actifs et les attentes ne sont jamais touchés."""
+    maintenant = maintenant or datetime.now(timezone.utc)
+    archives = []
+    with _Verrou(path):
+        d = lire_etat(path)
+        for a in d.get("agents") or []:
+            if a.get("archive") or a.get("etat") != "termine":
+                continue
+            try:
+                t = datetime.fromisoformat(str(a.get("maj") or a.get("depuis") or ""))
+                if t.tzinfo is None:
+                    t = t.replace(tzinfo=timezone.utc)
+            except (ValueError, TypeError):
+                continue
+            if (maintenant - t).total_seconds() >= age_minutes * 60:
+                a["archive"] = True
+                archives.append(a.get("id"))
+        if archives:
+            d["maj"] = maintenant.isoformat(timespec="seconds")
+            _ecrire_atomique(path, d)
+    return archives
+
+
 # ---------------------------------------------------------------- spatial Windows
 
 
