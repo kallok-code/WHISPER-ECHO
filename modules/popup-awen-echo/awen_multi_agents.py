@@ -698,8 +698,11 @@ class Panneau(tk.Tk):
         self._tick += 1
         if self._tick % 300 == 0:   # ~30 s
             battement_multi()
-        self._lire()
-        self._dessiner()
+        change = self._lire()
+        # Crash tcl90.dll (2026-12-18 22:06:55) apres des heures de redessin a 10 Hz :
+        # on ne redessine que si l'etat a change, ou une fois par seconde (expiration des toasts).
+        if change or self._tick % 10 == 0:
+            self._dessiner()
         if self._tick % 40 == 0:  # toutes les ~4 s : écran / DPI / discret
             self._surveiller()
         self.after(100, self._anim)
