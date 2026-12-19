@@ -728,7 +728,11 @@ class Panneau(tk.Tk):
             user.GetWindowRect(wt.HWND(fg), ctypes.byref(r))
             g, tp, d, b = self.zone
             couvre = (r.right - r.left) * (r.bottom - r.top) >= 0.9 * (d - g) * (b - tp)
-            self.attributes("-alpha", 0.5 if couvre else 0.86)
+            # n'appeler -alpha que si la valeur change (4 s x des heures : milliers d'appels Tk inutiles)
+            _a = 0.5 if couvre else 0.86
+            if getattr(self, "_alpha", None) != _a:
+                self.attributes("-alpha", _a)
+                self._alpha = _a
         except (AttributeError, OSError, tk.TclError, ctypes.ArgumentError):
             pass
 
