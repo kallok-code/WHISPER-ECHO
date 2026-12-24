@@ -327,6 +327,34 @@ def retirer(path, agent_id):
     return maj_agent(path, agent_id, archive=True, etat="termine")
 
 
+def perimer_actifs(path, age_minutes=180.0, maintenant=None):
+    """Fantômes : un agent resté « actif » sans mise à jour depuis age_minutes est clos
+    (« termine »), sans toucher au pct ni à l'historique. Même seuil que l'audit
+    d'honnêteté (awen_echo_audit --max-age-minutes 180)."""
+    maintenant = maintenant or datetime.now(timezone.utc)
+    perimes = []
+    with _Verrou(path):
+        d = lire_etat(path)
+        for a in d.get("agents") or []:
+            if a.get("archive") or a.get("etat") != "actif":
+                continue
+            try:
+                t = datetime.fromisoformat(str(a.get("maj") or a.get("depuis") or ""))
+                if t.tzinfo is None:
+                    t = t.replace(tzinfo=timezone.utc)
+            except (ValueError, TypeError):
+                continue
+            if (maintenant - t).total_seconds() >= age_minutes * 60:
+                a["etat"] = "termine"
+                a["expire"] = True
+                a["maj"] = maintenant.isoformat(timespec="seconds")
+                perimes.append(a.get("id"))
+        if perimes:
+            d["maj"] = maintenant.isoformat(timespec="seconds")
+            _ecrire_atomique(path, d)
+    return perimes
+
+
 def archiver_termines(path, age_minutes=60.0, maintenant=None):
     """Rétention : archive (sans perdre l'historique) les agents « termine » dont la maj
     dépasse age_minutes. Les actifs et les attentes ne sont jamais touchés."""
@@ -397,6 +425,24 @@ def _zone_n(ecran):
     return prim[:4]
 
 
+def _pid_vivant(pid):
+    """Vrai si le PID existe encore ; en cas de doute (psutil absent) on conserve l'entrée."""
+    try:
+        pid = int(pid)
+    except (TypeError, ValueError):
+        return False
+    if pid <= 0:
+        return False
+    try:
+        import psutil
+    except Exception:
+        return True
+    try:
+        return psutil.pid_exists(pid)
+    except Exception:
+        return True
+
+
 def _deposer_registre(registre, cle, hwnd, rect):
     """Registre partagé des fenêtres AWEN : évite les chevauchements entre instances."""
     user = ctypes.windll.user32
@@ -407,7 +453,8 @@ def _deposer_registre(registre, cle, hwnd, rect):
                     d = json.load(f)
             except (OSError, ValueError):
                 d = {}
-            d = {k: v for k, v in d.items() if k == cle or (v.get("hwnd") and user.IsWindow(v["hwnd"]))}
+            d = {k: v for k, v in d.items()
+                 if k == cle or (v.get("hwnd") and user.IsWindow(v["hwnd"]) and _pid_vivant(v.get("pid")))}
             d[cle] = {"hwnd": int(hwnd), "rect": list(rect), "pid": os.getpid(),
                       "maj": datetime.now(timezone.utc).isoformat(timespec="seconds")}
             _ecrire_atomique(registre, d)
@@ -717,6 +764,13 @@ class Panneau(tk.Tk):
                 self.geometry(f"+{x}+{y}")
             if self.discret != "off":
                 self._discret_auto()
+            if self._tick % 400 == 0:  # ~40 s : purge les fenêtres mortes du registre partagé
+                try:
+                    hwnd = base._hwnd(self)
+                    _deposer_registre(self.registre, self.cle_registre, hwnd,
+                                      (self.winfo_x(), self.winfo_y(), self.winfo_x() + self.W, self.winfo_y() + self.H))
+                except (OSError, AttributeError, ctypes.ArgumentError):
+                    pass
         except (AttributeError, OSError, tk.TclError):
             pass
 

@@ -103,6 +103,7 @@ def une_passe(db, etat, fenetre=240.0, maximum=4):
             pass
     _ecrire_pubs(etat, publies)
     try:
+        ma.perimer_actifs(os.path.abspath(etat))
         ma.archiver_termines(os.path.abspath(etat))
     except Exception:
         pass

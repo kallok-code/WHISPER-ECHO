@@ -72,9 +72,32 @@ def relancer():
     return proc.pid
 
 
+def perimer_fantomes(age_minutes=180.0):
+    """AWEN_ECHEC_FIX_R74 (2026-12-24) : un agent « actif » sans mise a jour depuis
+    age_minutes est un fantome (mesure : 7 agents actifs figes depuis 68 h). On reutilise
+    perimer_actifs du panneau : il passe l'agent a « termine » sans effacer son historique."""
+    if MODULE not in sys.path:
+        sys.path.insert(0, MODULE)
+    try:
+        import awen_multi_agents as ma
+        cibles = [ma.ETAT_DEFAUT,
+                  r"C:\Users\inves\Documents\LIBELLULE_AUDITS\TWIN_FLOW_AWEN_20261214\AWEN_AGENTS.json"]
+        out = []
+        for chemin in cibles:
+            if os.path.isfile(chemin):
+                for pid in ma.perimer_actifs(chemin, age_minutes=age_minutes):
+                    out.append(os.path.basename(os.path.dirname(chemin)) + ":" + str(pid))
+        return out
+    except Exception as exc:
+        return ["erreur:" + type(exc).__name__]
+
+
 def une_passe(relancer_si_absent=True, journaliser=True):
     pids = panneaux()
     evt = {"ts": datetime.now(timezone.utc).isoformat(timespec="seconds"), "panneaux": pids}
+    perimes = perimer_fantomes()
+    if perimes:
+        evt["perimes"] = perimes
     if pids is None:
         evt["erreur"] = "psutil absent"
     elif not pids and relancer_si_absent:
